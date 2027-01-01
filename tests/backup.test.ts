@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { openPhoto } from '../src/cipher'
 import { BackupError, createBackup, expectedHash, mergeBackup, open, readBackup, seal } from '../src/backup'
 import { db, type Entry } from '../src/db'
-import { saveEntry, trashEntry } from '../src/entries'
+import { placeEntry, recentEntries, saveEntry, trashEntry } from '../src/entries'
 import { addPhoto, monthMarks, photosOf, removePhoto, setCover } from '../src/photos'
 import { addHabit, addTask, editSheet, setJoy } from '../src/sheets'
 import { backupReminder, setSetting } from '../src/settings'
@@ -188,4 +188,13 @@ it('mengingatkan setelah lebih dari 14 hari', async () => {
   await setSetting('reminderClosedAt', day(30).toISOString())
   expect(await backupReminder(day(31))).toBeNull()
   expect(await backupReminder(day(33))).toBe('Cadangan terakhir 18 hari lalu.')
+})
+
+it('urutan hasil seretan ikut dalam cadangan', async () => {
+  await db.entries.bulkAdd([entry('a'), entry('b', { createdAt: '2027-01-27T02:00:00.000Z' })])
+  await placeEntry('a', 0)
+  const file = await createBackup(PASS, new Date(), FAST)
+  await db.entries.clear()
+  await mergeBackup(await readBackup(file, PASS))
+  expect((await recentEntries(5)).map((e) => e.id)).toEqual(['a', 'b'])
 })

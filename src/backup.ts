@@ -174,10 +174,11 @@ function toEntry(raw: unknown): Entry {
     (e.source === 'editor' || e.source === 'lembar') &&
     Array.isArray(e.tags) && e.tags.every((t) => typeof t === 'string') &&
     isTime(e.createdAt) && isTime(e.updatedAt) &&
-    (e.deletedAt === null || isTime(e.deletedAt))
+    (e.deletedAt === null || isTime(e.deletedAt)) &&
+    (e.position === undefined || Number.isInteger(e.position))
   if (!valid) throw new BackupError('damaged')
-  const { id, entryDate, title, body, source, tags, createdAt, updatedAt, deletedAt } = e
-  return { id, entryDate, title, body, source, tags, createdAt, updatedAt, deletedAt }
+  const { id, entryDate, title, body, source, tags, createdAt, updatedAt, deletedAt, position } = e
+  return { id, entryDate, title, body, source, tags, createdAt, updatedAt, deletedAt, ...(position === undefined ? {} : { position }) }
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string'

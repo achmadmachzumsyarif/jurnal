@@ -85,6 +85,11 @@ button:disabled { opacity: 0.6; }
 .list-item + .list-item { border-top: 1px solid var(--line); }
 .month { padding-top: 14px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--soft); }
 .row { width: 100%; min-height: 64px; padding: 14px 0; display: flex; gap: 14px; align-items: center; text-align: left; }
+.row-main { flex: 1; min-width: 0; display: flex; gap: 14px; align-items: center; border-radius: 10px; }
+.list [data-group] { user-select: none; }
+.sorting .list-item { border-color: transparent; }
+.sorting .row-main { transition: transform 0.15s; }
+.sorting .row-main.dragged { position: relative; z-index: 2; transition: none; background: #513f7c; box-shadow: 0 0 0 9px #513f7c, 0 14px 30px 9px rgba(13, 8, 28, 0.5); }
 .row-date { flex: none; width: 38px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--soft); }
 .row-n { font-size: 24px; line-height: 28px; font-weight: 600; color: var(--text); }
 .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }

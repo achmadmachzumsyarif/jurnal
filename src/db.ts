@@ -12,6 +12,8 @@ export interface Entry {
   createdAt: string
   updatedAt: string
   deletedAt: string | null
+  /** Urutan dari atas di tanggal itu, hanya ada jika pernah diatur dengan menyeret. */
+  position?: number
 }
 
 export interface Photo {

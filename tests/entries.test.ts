@@ -4,7 +4,7 @@ import { db } from '../src/db'
 import { Draft } from '../src/draft'
 import { monthMarks } from '../src/photos'
 import {
-  daysLeft, entriesOn, preview, purgeTrash, recentEntries, restoreEntry, saveEntry, trashedEntries, trashEntry,
+  daysLeft, entriesOn, placeEntry, preview, purgeTrash, recentEntries, restoreEntry, saveEntry, trashedEntries, trashEntry,
 } from '../src/entries'
 
 const value = (body: string, entryDate = '2027-01-27', title = '') => ({ entryDate, title, body })
@@ -108,5 +108,42 @@ describe('Draft', () => {
     put.mockRestore()
     expect(await d.finish()).toBe('kept')
     expect((await db.entries.get('a'))!.body).toBe('penting')
+  })
+})
+
+describe('urutan hasil seretan', () => {
+  const ids = (list: { id: string }[]) => list.map((e) => e.id).join('')
+  const fill = async () => {
+    for (const [i, id] of ['a', 'b', 'c'].entries()) await saveEntry(id, value(id), days(i / 10))
+    await saveEntry('z', value('z', '2027-01-26'), t0)
+  }
+
+  it('sama di Beranda dan di halaman tanggalnya, hanya untuk tanggal itu', async () => {
+    await fill()
+    expect(ids(await recentEntries(9))).toBe('cbaz')
+    expect(ids(await entriesOn('2027-01-27'))).toBe('abc')
+    await placeEntry('a', 0)
+    expect(ids(await recentEntries(9))).toBe('acbz')
+    expect(ids(await entriesOn('2027-01-27'))).toBe('acb')
+    await placeEntry('a', 2)
+    expect(ids(await recentEntries(9))).toBe('cbaz')
+    // Daftar yang terpotong di tengah tanggal tetap memakai urutan lengkap.
+    await placeEntry('a', 1)
+    for (const n of [1, 2, 3, 4]) expect(ids(await recentEntries(n))).toBe('cabz'.slice(0, n))
+    expect((await db.entries.get('z'))!.position).toBeUndefined()
+  })
+
+  it('bertahan saat diubah, dihapus, dan dipulihkan; catatan baru muncul di atas', async () => {
+    await fill()
+    await placeEntry('a', 0)
+    await saveEntry('a', value('diubah'))
+    await trashEntry('c')
+    expect(ids(await entriesOn('2027-01-27'))).toBe('ab')
+    await restoreEntry('c')
+    await saveEntry('d', value('d'), days(1))
+    expect(ids(await recentEntries(9))).toBe('dacbz')
+    await saveEntry('a', value('a', '2027-01-26'))
+    expect((await db.entries.get('a'))!.position).toBeUndefined()
+    await expect(placeEntry('hilang', 0)).rejects.toThrow()
   })
 })

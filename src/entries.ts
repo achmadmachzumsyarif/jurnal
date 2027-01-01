@@ -35,6 +35,8 @@ export async function putEntry(id: string, { entryDate, title, body, tags, sourc
   const entry: Entry = old
     ? { ...old, entryDate, title, body, tags: tags ?? old.tags, updatedAt: at }
     : { id, entryDate, title, body, source, tags: tags ?? [], createdAt: at, updatedAt: at, deletedAt: null }
+  // Urutan hanya berlaku di tanggal asalnya.
+  if (old && old.entryDate !== entryDate) delete entry.position
   await db.entries.put(await settleSource(entry))
 }
 
@@ -80,23 +82,49 @@ export function daysLeft(deletedAt: string, now = new Date()) {
   return Math.min(TRASH_DAYS, Math.max(0, Math.ceil(ms / DAY_MS)))
 }
 
-/** Catatan aktif, terbaru dulu. */
-export function recentEntries(limit: number) {
-  return db.entries
+const arranged = (day: Entry[]) => day.some((e) => e.position !== undefined)
+
+/** Urutan satu tanggal dari atas: catatan yang belum diatur di atas, terbaru dulu, lalu menurut aturan pengguna. */
+const byPosition = (a: Entry, b: Entry) =>
+  (a.position ?? -1) - (b.position ?? -1) || b.createdAt.localeCompare(a.createdAt)
+
+/** Catatan aktif, tanggal terbaru dulu. Dalam satu tanggal: terbaru dulu, atau urutan yang diatur pengguna. */
+export async function recentEntries(limit: number) {
+  const found = await db.entries
     .orderBy('[entryDate+createdAt]')
     .reverse()
     .filter((e) => !e.deletedAt)
     .limit(limit)
     .toArray()
+  // Tanggal terakhir mungkin terpotong, padahal urutannya baru diketahui jika lengkap.
+  const last = found.length === limit ? found[limit - 1]?.entryDate : undefined
+  const days = new Map<string, Entry[]>()
+  for (const e of found) days.set(e.entryDate, [...(days.get(e.entryDate) ?? []), e])
+  if (last) days.set(last, await entriesOn(last, true))
+  return [...days.values()].flatMap((day) => (arranged(day) ? day.sort(byPosition) : day)).slice(0, limit)
 }
 
-/** Catatan aktif satu tanggal, urut waktu ditulis. */
-export function entriesOn(date: string) {
-  return db.entries
+/** Catatan aktif satu tanggal: urut waktu ditulis, atau urutan yang diatur pengguna. */
+export async function entriesOn(date: string, newestFirst = false) {
+  const day = await db.entries
     .where('[entryDate+createdAt]')
     .between([date, Dexie.minKey], [date, Dexie.maxKey])
     .filter((e) => !e.deletedAt)
     .toArray()
+  if (arranged(day)) return day.sort(byPosition)
+  return newestFirst ? day.reverse() : day
+}
+
+/** Pindahkan catatan ke urutan `index` dari atas, di antara catatan tanggal yang sama. */
+export function placeEntry(id: string, index: number, now = new Date()) {
+  return db.transaction('rw', db.entries, async () => {
+    const entry = await db.entries.get(id)
+    if (!entry || entry.deletedAt) throw new Error('Catatan sudah tidak ada')
+    const day = (await entriesOn(entry.entryDate, true)).filter((e) => e.id !== id)
+    day.splice(index, 0, entry)
+    const updatedAt = now.toISOString()
+    await db.entries.bulkPut(day.flatMap((e, position) => (e.position === position ? [] : [{ ...e, position, updatedAt }])))
+  })
 }
 
 export async function trashedEntries() {
