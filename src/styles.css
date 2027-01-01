@@ -101,6 +101,9 @@ button:disabled { opacity: 0.6; }
 
 /* Kalender */
 .page.calendar-page { padding: 16px 12px calc(104px + var(--safe)); gap: 14px; }
+/* Di layar pendek kotak tanggal memendek, supaya bulan enam minggu dan tombol Tulis muat di atas navigasi. 328px: semua selain enam baris tanggal. */
+.calendar-page { isolation: isolate; --cell: clamp(48px, calc((100dvh - 328px - var(--safe)) / 6), 82px); }
+/* Di atas bayangan panel, tetapi tetap di bawah navigasi. */
 .calendar-page .primary { position: relative; z-index: 1; }
 .calendar { padding: 18px 10px 12px; border-radius: 30px; display: flex; flex-direction: column; gap: 14px; touch-action: pan-y; user-select: none; }
 .calendar header { padding: 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -115,9 +118,9 @@ button:disabled { opacity: 0.6; }
 .month-field:has(:focus-visible:not(h1)) { outline: 3px solid #fff; outline-offset: 2px; }
 .weekdays, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .weekdays { font-size: 12px; font-weight: 500; text-align: center; color: var(--soft); }
-.day { position: relative; height: 82px; padding-bottom: 12px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.07); font-size: 17px; font-weight: 500; }
+.day { position: relative; height: var(--cell); padding-bottom: 12px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.07); font-size: 17px; font-weight: 500; }
 .day.future { background: none; color: #c9c0d8; }
-.day.filled::after { content: ''; position: absolute; top: 52px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--warm); }
+.day.filled::after { content: ''; position: absolute; top: calc(50% + 11px); left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--warm); }
 .day.photo { padding: 0; overflow: hidden; font-size: 15px; font-weight: 700; }
 .day.photo img { position: absolute; inset: 0; }
 .day.photo::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(27, 16, 48, 0.72) 0, rgba(27, 16, 48, 0.62) 26px, rgba(27, 16, 48, 0) 46px); }

@@ -84,3 +84,19 @@ test('bulan enam minggu muat tanpa melebar', async ({ page }, info) => {
   const box = (await write.boundingBox())!
   expect(box.y + box.height).toBeLessThanOrEqual(nav.y)
 })
+
+test('tombol Tulis dan navigasi tidak bertumpuk saat dibuka di tab Chrome', async ({ page }, info) => {
+  const { width } = page.viewportSize()!
+  // Bilah alamat Chrome memakan tinggi layar.
+  for (const height of [727, 660]) {
+    await page.setViewportSize({ width, height })
+    for (const [value, name] of [['2026-08', 'Agustus 2026'], ['2026-12', 'Desember 2026']]) {
+      await page.goto(`/#/kalender?bulan=${value}`)
+      await month(page, name)
+      const nav = (await page.getByRole('navigation').boundingBox())!
+      const box = (await page.getByRole('button', { name: 'Tulis hari ini' }).boundingBox())!
+      expect(box.y + box.height).toBeLessThanOrEqual(nav.y)
+      await page.screenshot({ path: info.outputPath(`${height}-${value}.png`) })
+    }
+  }
+})
