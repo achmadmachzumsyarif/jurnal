@@ -2,10 +2,12 @@ import { Component, useEffect, type ReactNode } from 'react'
 import { isDate } from './date'
 import { purgeTrash } from './entries'
 import { Beranda } from './pages/Beranda'
+import { Cadangkan } from './pages/Cadangkan'
 import { Editor } from './pages/Editor'
 import { Hari } from './pages/Hari'
 import { Kalender } from './pages/Kalender'
 import { Pengaturan } from './pages/Pengaturan'
+import { Pulihkan } from './pages/Pulihkan'
 import { Sampah } from './pages/Sampah'
 import { usePath } from './router'
 import { showToast, useToast } from './toast'
@@ -17,6 +19,8 @@ function Page({ path }: { path: string }) {
   if (name === 'hari' && isDate(arg)) return <Hari key={arg} date={arg} />
   if (name === 'kalender') return <Kalender month={url.searchParams.get('bulan')} />
   if (name === 'pengaturan') return <Pengaturan />
+  if (name === 'cadangkan') return <Cadangkan />
+  if (name === 'pulihkan') return <Pulihkan />
   if (name === 'sampah') return <Sampah />
   return <Beranda />
 }

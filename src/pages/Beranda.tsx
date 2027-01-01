@@ -2,9 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { dateParts, formatDay } from '../date'
 import { preview, recentEntries } from '../entries'
-import { BookArt, PenIcon } from '../icons'
+import { BookArt, CloseIcon, PenIcon } from '../icons'
 import { Nav } from '../Nav'
 import { go, writeNew } from '../router'
+import { backupReminder, setSetting } from '../settings'
 import { useToday } from '../useToday'
 
 const PAGE = 50
@@ -15,6 +16,7 @@ export function Beranda() {
   // Ambil satu lebih banyak untuk tahu apakah masih ada sisanya.
   const found = useLiveQuery(() => recentEntries(limit + 1), [limit])
   const entries = found?.slice(0, limit)
+  const reminder = useLiveQuery(() => backupReminder())
   const write = () => writeNew(today)
 
   return (
@@ -27,6 +29,7 @@ export function Beranda() {
             <h2>Mulai dari satu kalimat</h2>
             <p>Judul boleh kosong. Semua tersimpan otomatis di HP ini.</p>
             <button type="button" className="primary" onClick={write}>Tulis catatan pertama</button>
+            <button type="button" className="secondary" onClick={() => go('/pulihkan')}>Pulihkan dari cadangan</button>
           </section>
         )}
         {!!entries?.length && (
@@ -35,6 +38,13 @@ export function Beranda() {
               <span>Tulis tentang<br />hari ini</span>
               <span className="write-icon"><PenIcon size={24} /></span>
             </button>
+            {reminder && (
+              <div className="reminder">
+                <span>{reminder}</span>
+                <button type="button" className="text-button" onClick={() => go('/cadangkan')}>Cadangkan</button>
+                <button type="button" className="icon-button" aria-label="Tutup pengingat" onClick={() => void setSetting('reminderClosedAt', new Date().toISOString())}><CloseIcon /></button>
+              </div>
+            )}
             <section className="glass list" aria-label="Catatan terbaru">
               {entries.map((e, i) => {
                 const prev = entries[i - 1]

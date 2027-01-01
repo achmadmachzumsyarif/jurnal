@@ -63,6 +63,8 @@ button { padding: 0; border: 0; background: transparent; cursor: pointer; }
 }
 
 .primary { width: 100%; height: 52px; border-radius: 26px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 700; }
+.secondary { flex: none; width: 100%; height: 48px; border: 1.5px solid rgba(255, 255, 255, 0.45); border-radius: 24px; font-size: 15px; font-weight: 700; }
+button:disabled { opacity: 0.6; }
 .text-button { min-height: 44px; padding: 0 12px; color: var(--accent); font-size: 15px; font-weight: 700; white-space: nowrap; }
 .center { align-self: center; }
 .icon-button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
@@ -129,7 +131,33 @@ button { padding: 0; border: 0; background: transparent; cursor: pointer; }
 .entry-body { font-size: 16px; line-height: 25px; white-space: pre-wrap; }
 
 /* Pengaturan dan Sampah */
-.setting { width: 100%; height: 56px; display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 600; }
+.settings-page { gap: 20px; }
+.settings { padding: 0 18px; }
+.setting { width: 100%; min-height: 72px; padding: 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; font-size: 16px; font-weight: 600; }
+.setting + .setting { border-top: 1px solid var(--line); }
+.setting > span { display: flex; flex-direction: column; gap: 2px; }
+.setting small { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--soft); }
+.setting svg { flex: none; }
+.panel { padding: 20px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 23px; }
+.panel h2 { font-size: 18px; line-height: 26px; font-weight: 600; }
+.pair { display: flex; gap: 10px; }
+.pair button { flex: 1 1 0; min-width: 0; height: 48px; font-size: 15px; }
+.file-name { overflow-wrap: anywhere; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.field input { width: 100%; height: 50px; padding: 0 16px; border: 1.5px solid rgba(255, 255, 255, 0.45); border-radius: 16px; background: rgba(255, 255, 255, 0.07); font-size: 17px; }
+.check { min-height: 44px; display: flex; align-items: center; gap: 10px; }
+.check input { width: 22px; height: 22px; margin: 0; accent-color: #fff; }
+.error { padding: 10px 14px; border-radius: 14px; background: var(--warm); color: var(--ink); font-weight: 600; }
+.file-button { position: relative; display: grid; place-items: center; }
+.file-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.file-button:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
+.panel dl { margin: 0; }
+.panel dl div { padding: 8px 0; display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); }
+.panel dt { color: var(--soft); }
+.panel dd { margin: 0; text-align: right; font-weight: 600; }
+.reminder { padding-left: 4px; display: flex; align-items: center; font-size: 14px; line-height: 20px; }
+.reminder > span { flex: 1; }
+.reminder .text-button { font-size: 14px; }
 .trashed { padding: 14px 0 8px; }
 .trashed h2 { font-size: 17px; line-height: 24px; font-weight: 600; }
 .trashed-foot { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--soft); }

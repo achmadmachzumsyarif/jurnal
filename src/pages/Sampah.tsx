@@ -1,8 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { formatFullDate } from '../date'
 import { daysLeft, preview, restoreEntry, trashedEntries } from '../entries'
-import { BackIcon } from '../icons'
-import { back } from '../router'
+import { PageHead } from '../PageHead'
 import { showToast } from '../toast'
 
 export function Sampah() {
@@ -16,10 +15,7 @@ export function Sampah() {
 
   return (
     <main className="page with-action">
-      <header className="page-head">
-        <button type="button" className="round-button" aria-label="Kembali" onClick={() => back('/pengaturan')}><BackIcon /></button>
-        <h1>Sampah</h1>
-      </header>
+      <PageHead title="Sampah" fallback="/pengaturan" />
       {entries && (
         <p className="inset soft">
           {entries.length ? 'Catatan di sini terhapus permanen setelah 30 hari.' : 'Sampah kosong.'}

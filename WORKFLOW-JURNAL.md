@@ -31,6 +31,8 @@ Aplikasi jurnal harian untuk satu pengguna di **satu HP Android**. Tidak perlu m
 
 **Alamat aplikasi harus tetap.** Data browser terikat pada alamat web dan pada browser yang dipakai. Tentukan alamat dan pasang aplikasi sebelum pengguna mulai menulis jurnal sungguhan, lalu jangan menggantinya. Selama Tahap 1, pakai hanya data percobaan.
 
+**Alamat tetap (diputuskan 1 Januari 2027):** https://achmadmachzumsyarif.github.io/jurnal/. Nama akun GitHub dan repositori jangan diganti.
+
 **Cadangan tetap wajib** walaupun hanya satu HP. Jurnal hilang jika HP rusak, hilang, direset, atau data Chrome dihapus.
 
 **Hari jurnal.** Semua fitur memakai satu fungsi `journalDate()`. Hari berganti pukul 04.00 waktu HP dan bisa diubah di Atur Lembar. Contoh: pukul 00.30 tanggal 28 masih dihitung tanggal 27. Jam yang tercatat pada catatan tetap jam sebenarnya. Mengubah jam pergantian tidak memindahkan catatan lama.
