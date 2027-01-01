@@ -11,18 +11,18 @@ export function Hari({ date }: { date: string }) {
 
   return (
     <>
-      <main className="page with-action">
-        <header className="page-head">
-          <button type="button" className="round-button" aria-label="Kembali" onClick={() => back()}><BackIcon /></button>
-          <h1>{formatFullDate(date)}</h1>
-        </header>
-        {entries?.length === 0 && <p className="inset">Tidak ada catatan di tanggal ini.</p>}
+      <div className="day-top">
+        <button type="button" className="round-button" aria-label="Kembali" onClick={() => back()}><BackIcon /></button>
+      </div>
+      <main className="day-sheet">
+        <h1>{formatFullDate(date)}</h1>
+        {entries?.length === 0 && <p>Tidak ada catatan di tanggal ini.</p>}
         {!!entries?.length && (
-          <section className="glass list" aria-label="Catatan">
+          <section aria-label="Catatan">
             {entries.map((e) => {
               const name = preview(e).title
               return (
-                <article key={e.id} className="list-item entry">
+                <article key={e.id} className="entry">
                   <div className="entry-head">
                     <div>
                       {e.title.trim() && <h2>{e.title.trim()}</h2>}
