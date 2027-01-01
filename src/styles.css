@@ -231,8 +231,9 @@ button:disabled { opacity: 0.6; }
 /* Foto satu layar */
 .photo-dialog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0; background: var(--base); color: var(--text); }
 .photo-dialog[open] { display: flex; flex-direction: column; gap: 16px; }
-.photo-dialog img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
-.photo-dialog div { flex: none; display: flex; gap: 10px; }
+.photo-stage { flex: 1; min-height: 0; margin: -16px -16px 0; overflow: hidden; touch-action: none; user-select: none; }
+.photo-stage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.photo-actions { flex: none; display: flex; gap: 10px; }
 .photo-dialog button { flex: 1 1 0; height: 52px; border-radius: 26px; }
 
 /* Cari */
