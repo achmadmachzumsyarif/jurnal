@@ -162,6 +162,7 @@ test('papan ketik terbuka masih menyisakan ruang menulis', async ({ page }, info
 
 test('geser di Hari berpindah tanggal, tidak melewati hari ini', async ({ page }) => {
   await page.goto('/#/hari/2027-01-30')
+  await expect(page.getByRole('heading', { name: 'Sabtu, 30 Januari 2027' })).toBeVisible()
   const cdp = await page.context().newCDPSession(page)
   const swipe = async (from: number, to: number) => {
     const at = (x: number) => [{ x, y: 500 }]
