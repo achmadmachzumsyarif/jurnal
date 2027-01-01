@@ -1,14 +1,17 @@
 import { Component, useEffect, type ReactNode } from 'react'
 import { isDate } from './date'
 import { purgeTrash } from './entries'
+import { AturLembar } from './pages/AturLembar'
 import { Beranda } from './pages/Beranda'
 import { Cadangkan } from './pages/Cadangkan'
 import { Cari } from './pages/Cari'
 import { Editor } from './pages/Editor'
 import { Hari } from './pages/Hari'
 import { Kalender } from './pages/Kalender'
+import { Lembar } from './pages/Lembar'
 import { Pengaturan } from './pages/Pengaturan'
 import { Pulihkan } from './pages/Pulihkan'
+import { Rekap } from './pages/Rekap'
 import { Sampah } from './pages/Sampah'
 import { usePath } from './router'
 import { showToast, useToast } from './toast'
@@ -16,9 +19,12 @@ import { showToast, useToast } from './toast'
 function Page({ path }: { path: string }) {
   const url = new URL(path, 'http://x')
   const [, name, arg] = url.pathname.split('/')
-  if (name === 'tulis' && arg) return <Editor key={arg} id={arg} date={url.searchParams.get('tanggal')} />
+  if (name === 'tulis' && arg) return <Editor key={arg} id={arg} date={url.searchParams.get('tanggal')} story={url.searchParams.has('cerita')} />
   if (name === 'hari' && isDate(arg)) return <Hari key={arg} date={arg} />
   if (name === 'kalender') return <Kalender month={url.searchParams.get('bulan')} />
+  if (name === 'lembar') return <Lembar date={url.searchParams.get('tanggal')} part={url.searchParams.get('bagian')} />
+  if (name === 'atur-lembar') return <AturLembar />
+  if (name === 'rekap') return <Rekap />
   if (name === 'cari') return <Cari />
   if (name === 'pengaturan') return <Pengaturan />
   if (name === 'cadangkan') return <Cadangkan />
@@ -74,7 +80,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <Page path={path} />
-      <ToastBar raised={path === '/' || path === '/pengaturan' || path === '/cari' || path.startsWith('/kalender')} />
+      <ToastBar raised={path === '/' || path === '/pengaturan' || path === '/cari' || path.startsWith('/kalender') || path.startsWith('/lembar')} />
     </ErrorBoundary>
   )
 }

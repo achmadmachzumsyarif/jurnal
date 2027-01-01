@@ -1,10 +1,10 @@
-import { CalendarIcon, HomeIcon, SearchIcon, SettingsIcon } from './icons'
+import { CalendarIcon, HomeIcon, SheetIcon, SearchIcon, SettingsIcon } from './icons'
 import { go } from './router'
 
-// Lembar ditambahkan di Tahap 4.
 const items = [
   { id: 'beranda', path: '/', label: 'Beranda', Icon: HomeIcon },
   { id: 'kalender', path: '/kalender', label: 'Kalender', Icon: CalendarIcon },
+  { id: 'lembar', path: '/lembar', label: 'Lembar', Icon: SheetIcon },
   { id: 'cari', path: '/cari', label: 'Cari', Icon: SearchIcon },
   { id: 'pengaturan', path: '/pengaturan', label: 'Pengaturan', Icon: SettingsIcon },
 ]

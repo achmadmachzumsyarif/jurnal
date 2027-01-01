@@ -1,13 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { dateParts, formatDay } from '../date'
-import { preview, recentEntries } from '../entries'
+import { addDays, dateParts, formatDay, formatRange, sheetPart, weekStart } from '../date'
+import { db } from '../db'
+import { preview, recentEntries, storyOn } from '../entries'
 import { idsOf, RowContent } from '../EntryList'
 import { BookArt, CloseIcon, PenIcon } from '../icons'
 import { Nav } from '../Nav'
 import { firstPhotos } from '../photos'
 import { go, writeNew } from '../router'
-import { backupReminder, setSetting } from '../settings'
+import { backupReminder, getEveningHour, setSetting } from '../settings'
+import { eveningFilled, morningFilled } from '../sheets'
 import { useToday } from '../useToday'
 
 const PAGE = 50
@@ -20,6 +22,25 @@ export function Beranda() {
   const entries = found?.slice(0, limit)
   const photos = useLiveQuery(() => firstPhotos(idsOf(entries)), [idsOf(entries).join()])
   const reminder = useLiveQuery(() => backupReminder())
+  const shortcut = useLiveQuery(async () => {
+    const part = sheetPart(await getEveningHour())
+    const sheet = await db.sheets.get(today)
+    const filled = part === 'pagi' ? morningFilled(sheet) : eveningFilled(sheet) || !!(await storyOn(today))
+    return { part, filled, any: (await db.sheets.count()) > 0 }
+  }, [today])
+  const lastWeek = addDays(weekStart(today), -7)
+  const shortcuts = shortcut && (
+    <div className="shortcuts">
+      <button type="button" onClick={() => go('/lembar')}>
+        <span>Lembar {shortcut.part}</span>
+        <small>{shortcut.filled ? 'Sudah diisi' : 'Belum diisi'}</small>
+      </button>
+      <button type="button" onClick={() => go('/rekap')}>
+        <span>Rekap minggu</span>
+        <small>{formatRange(lastWeek, addDays(lastWeek, 6))}</small>
+      </button>
+    </div>
+  )
   const write = () => writeNew(today)
 
   return (
@@ -35,12 +56,14 @@ export function Beranda() {
             <button type="button" className="secondary" onClick={() => go('/pulihkan')}>Pulihkan dari cadangan</button>
           </section>
         )}
+        {entries?.length === 0 && shortcut?.any && shortcuts}
         {!!entries?.length && (
           <>
             <button type="button" className="glass write" onClick={write}>
               <span>Tulis tentang<br />hari ini</span>
               <span className="write-icon"><PenIcon size={24} /></span>
             </button>
+            {shortcuts}
             {reminder && (
               <div className="reminder">
                 <span>{reminder}</span>

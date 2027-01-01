@@ -14,12 +14,13 @@ export const buildIndex = (entries: Entry[]): Indexed[] =>
 const wordsOf = (query: string) => fold(query).split(/\s+/).filter((w) => w && w !== '#')
 
 /** Semua kata harus ada, urutannya bebas. Kata berawalan # hanya dicocokkan dengan awal tag. */
-export function search(index: Indexed[], query: string, filter: { tag?: string | null; hasPhoto?: Set<string> | null } = {}) {
+export function search(index: Indexed[], query: string, filter: { tag?: string | null; hasPhoto?: Set<string> | null; dates?: Set<string> | null } = {}) {
   const words = wordsOf(query)
   return index
     .filter(
       ({ entry, text }) =>
         (!filter.tag || entry.tags.includes(filter.tag)) &&
+        (!filter.dates || filter.dates.has(entry.entryDate)) &&
         (!filter.hasPhoto || filter.hasPhoto.has(entry.id)) &&
         words.every((w) => (w[0] === '#' ? entry.tags.some((t) => fold(t).startsWith(w.slice(1))) : text.includes(w))),
     )

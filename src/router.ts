@@ -55,3 +55,9 @@ export function writeNew(date: string) {
 /** Benar jika id baru saja dibuat lewat tombol Tulis, jadi pasti belum ada di database. */
 export const isFresh = (id: string) => freshIds.has(id)
 export const markOpened = (id: string) => void freshIds.delete(id)
+
+/** Buka Cerita di Editor. Jika belum ada isinya, Editor membuatnya sebagai Cerita tanggal itu. */
+export function openStory(id: string, date: string, fresh: boolean) {
+  if (fresh) freshIds.add(id)
+  go(`/tulis/${id}?tanggal=${date}&cerita=1`)
+}

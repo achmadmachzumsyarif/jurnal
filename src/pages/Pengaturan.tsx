@@ -28,6 +28,13 @@ export function Pengaturan() {
           </div>
         </section>
         <section className="glass list settings">
+          <button type="button" className="setting" onClick={() => go('/atur-lembar')}>
+            <span>
+              <span>Atur Lembar</span>
+              <small>Kebiasaan dan jam Lembar</small>
+            </span>
+            <ChevronRight />
+          </button>
           <button type="button" className="setting" onClick={() => go('/sampah')}>
             <span>
               <span>Sampah</span>

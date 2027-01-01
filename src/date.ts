@@ -1,5 +1,6 @@
-/** Jam pergantian hari jurnal. Bisa diubah pengguna mulai Tahap 4 (Atur Lembar). */
-export const DAY_START_HOUR = 4
+/** Jam pergantian hari jurnal. Diisi dari pengaturan sebelum tampilan pertama (lihat loadHours). */
+let dayStartHour = 4
+export const setDayStartHour = (hour: number) => void (dayStartHour = hour)
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -7,7 +8,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
  * Tanggal jurnal (YYYY-MM-DD, waktu HP). Sebelum jam pergantian, masih dihitung hari kemarin.
  * Satu-satunya tempat yang menentukan "hari ini" di aplikasi.
  */
-export function journalDate(now = new Date(), startHour = DAY_START_HOUR): string {
+export function journalDate(now = new Date(), startHour = dayStartHour): string {
   const day = now.getHours() < startHour ? now.getDate() - 1 : now.getDate()
   const d = new Date(now.getFullYear(), now.getMonth(), day)
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -77,4 +78,19 @@ export function addDays(date: string, n: number) {
   const d = toLocal(date)
   d.setDate(d.getDate() + n)
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** Hari Minggu pada minggu yang memuat `date`. */
+export const weekStart = (date: string) => addDays(date, -toLocal(date).getDay())
+
+/** "17-23 Januari" atau "27 Des-2 Jan" */
+export function formatRange(from: string, to: string) {
+  const [a, b] = [dateParts(from), dateParts(to)]
+  return a.month === b.month ? `${a.n}-${b.n} ${b.month}` : `${a.n} ${a.month.slice(0, 3)}-${b.n} ${b.month.slice(0, 3)}`
+}
+
+/** Lembar mana yang dibuka lebih dulu. Lewat tengah malam sebelum hari berganti masih Malam. */
+export function sheetPart(eveningHour: number, now = new Date(), startHour = dayStartHour): 'pagi' | 'malam' {
+  const h = now.getHours()
+  return h >= startHour && h < eveningHour ? 'pagi' : 'malam'
 }

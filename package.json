@@ -11,6 +11,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/caveat": "^6.0.3",
     "@fontsource-variable/plus-jakarta-sans": "^6.0.2",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",

@@ -30,6 +30,9 @@ export const HomeIcon = () => (
 export const CalendarIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" strokeWidth="1.8" {...line}><path d="M4 6 H20 V20 H4Z M4 10.5 H20 M8.5 3.5 V7 M15.5 3.5 V7" /></svg>
 )
+export const SheetIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" strokeWidth="1.8" {...line}><path d="M6 3.5 H19 V20.5 H6Z M4 8 H8 M4 12 H8 M4 16 H8 M11.5 9 H15.5 M11.5 13 H15.5" /></svg>
+)
 export const SettingsIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" strokeWidth="1.8" {...line}>
     <path d="M4 8 H10 M15 8 H20 M4 16 H8 M13 16 H20" /><circle cx="12.5" cy="8" r="2.5" /><circle cx="10.5" cy="16" r="2.5" />

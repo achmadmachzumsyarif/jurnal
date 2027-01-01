@@ -30,6 +30,38 @@ export interface DayCover {
   photoId: string
 }
 
+export interface SheetItem {
+  id: string
+  text: string
+}
+
+export interface SheetTask extends SheetItem {
+  done: boolean
+  when: string | null
+}
+
+/** Lembar: bullet journal satu hari. Cerita hari ini disimpan di entries. */
+export interface Sheet {
+  date: string
+  /** Tawaran "Dari sebelumnya" yang belum dijawab */
+  carry: SheetItem[]
+  dump: (SheetItem & { taskId: string | null })[]
+  tasks: SheetTask[]
+  tomorrow: SheetItem[]
+  /** 0-8; null berarti belum diisi */
+  joy: number | null
+  /** Salinan daftar kebiasaan pada hari itu */
+  habits: { id: string; name: string; done: boolean }[]
+  updatedAt: string
+}
+
+export interface Habit {
+  id: string
+  name: string
+  order: number
+  active: boolean
+}
+
 export interface Setting {
   key: string
   value: unknown
@@ -43,6 +75,8 @@ export const db = new Dexie('jurnal', {
   settings: EntityTable<Setting, 'key'>
   photos: EntityTable<Photo, 'id'>
   dayCovers: EntityTable<DayCover, 'entryDate'>
+  sheets: EntityTable<Sheet, 'date'>
+  habitList: EntityTable<Habit, 'id'>
 }
 
 // Jangan mengubah versi yang sudah dipakai. Tambahkan db.version(2) dan seterusnya.
@@ -55,4 +89,9 @@ db.version(1).stores({
 db.version(2).stores({
   photos: 'id, entryId',
   dayCovers: 'entryDate',
+})
+
+db.version(3).stores({
+  sheets: 'date',
+  habitList: 'id',
 })

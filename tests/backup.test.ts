@@ -5,6 +5,7 @@ import { BackupError, createBackup, expectedHash, mergeBackup, open, readBackup,
 import { db, type Entry } from '../src/db'
 import { saveEntry, trashEntry } from '../src/entries'
 import { addPhoto, monthMarks, photosOf, removePhoto, setCover } from '../src/photos'
+import { addHabit, addTask, editSheet, setJoy } from '../src/sheets'
 import { backupReminder, setSetting } from '../src/settings'
 
 const PASS = 'sandi-rahasia'
@@ -18,13 +19,15 @@ const entry = (id: string, patch: Partial<Entry> = {}): Entry => ({
 })
 
 /** Betulkan SHA-256 di ekor, seperti yang dilakukan orang yang sengaja mengubah file. */
-const resign = async (file: Blob) => new Blob([file.slice(0, -32), await expectedHash(file, 2)])
+const resign = async (file: Blob) => new Blob([file.slice(0, -32), await expectedHash(file, 3)])
 
 beforeEach(async () => {
   await db.entries.clear()
   await db.settings.clear()
   await db.photos.clear()
   await db.dayCovers.clear()
+  await db.sheets.clear()
+  await db.habitList.clear()
 })
 
 describe('file cadangan', () => {
@@ -36,7 +39,7 @@ describe('file cadangan', () => {
     const file = await createBackup(PASS, new Date(), FAST)
     await db.entries.clear()
     const data = await readBackup(file, PASS)
-    expect(await mergeBackup(data)).toEqual({ added: 2, updated: 0, same: 0, photos: 0 })
+    expect(await mergeBackup(data)).toEqual({ added: 2, updated: 0, same: 0, photos: 0, sheets: 0 })
     expect(await db.entries.toArray()).toEqual(before)
   })
 
@@ -59,7 +62,7 @@ describe('file cadangan', () => {
       bad[i] ^= 1
       await expect(readBackup(new Blob([bad]), PASS)).rejects.toBeInstanceOf(BackupError)
     }
-    raw[8] = 3
+    raw[8] = 4
     await expect(readBackup(await resign(new Blob([raw])), PASS)).rejects.toEqual(kind('newer'))
   })
 
@@ -81,7 +84,42 @@ describe('file cadangan', () => {
 it('tetap bisa membuka cadangan dari Tahap 2', async () => {
   const data = await readBackup(new Blob([readFileSync('tests/contoh/cadangan-v1.txt')]), 'sandi-contoh')
   expect(data.entries.map((e) => [e.id, e.title, e.body, !!e.deletedAt])).toEqual([['a', 'Judul lama', 'Isi dari Tahap 2', false], ['b', '', 'Di Sampah', true]])
-  expect(await mergeBackup(data)).toEqual({ added: 2, updated: 0, same: 0, photos: 0 })
+  expect(await mergeBackup(data)).toEqual({ added: 2, updated: 0, same: 0, photos: 0, sheets: 0 })
+})
+
+it('tetap bisa membuka cadangan dari Tahap 3', async () => {
+  await mergeBackup(await readBackup(new Blob([readFileSync('tests/contoh/cadangan-v2.txt')]), 'sandi-contoh'))
+  expect(await db.entries.toArray()).toMatchObject([{ id: 'a', title: 'Berfoto', tags: ['lama'] }])
+  expect(await (await photosOf(['a']))[0].blob.text()).toBe('besar')
+  expect(await db.dayCovers.count()).toBe(1)
+})
+
+it('Lembar dan kebiasaan ikut, tanpa menimpa Lembar yang lebih baru', async () => {
+  const at = (h: number) => new Date(Date.UTC(2027, 0, 27, h))
+  await addHabit('Baca', '2027-01-27')
+  await editSheet('2027-01-26', addTask('lama'), at(1))
+  await editSheet('2027-01-27', setJoy(5), at(2))
+  const all = async () => [await db.sheets.toArray(), await db.habitList.toArray()]
+  const before = await all()
+  const file = await createBackup(PASS, new Date(), FAST)
+  await db.sheets.clear()
+  await db.habitList.clear()
+  expect(await mergeBackup(await readBackup(file, PASS))).toMatchObject({ sheets: 2 })
+  expect(await all()).toEqual(before)
+  await editSheet('2027-01-27', setJoy(7), at(3))
+  expect(await mergeBackup(await readBackup(file, PASS))).toMatchObject({ sheets: 0 })
+  expect((await db.sheets.get('2027-01-27'))!.joy).toBe(7)
+  expect(await db.habitList.count()).toBe(1)
+})
+
+it('dua Cerita di tanggal yang sama: terbaru tetap Cerita, lainnya jadi catatan biasa', async () => {
+  const story = (body: string) => ({ entryDate: '2027-01-27', title: '', body, source: 'lembar' as const })
+  await saveEntry('cadangan', story('satu'), new Date('2027-01-27T05:00:00Z'))
+  const file = await createBackup(PASS, new Date(), FAST)
+  await db.entries.clear()
+  await saveEntry('hp', story('dua'), new Date('2027-01-27T06:00:00Z'))
+  await mergeBackup(await readBackup(file, PASS))
+  expect((await db.entries.toArray()).map((e) => [e.id, e.body, e.source])).toEqual([['cadangan', 'satu', 'editor'], ['hp', 'dua', 'lembar']])
 })
 
 it('mengembalikan foto dan sampul, tanpa mengganti sampul yang sudah dipilih di HP', async () => {
@@ -113,9 +151,11 @@ describe('penggabungan', () => {
       createdAt: later,
       photos: [],
       covers: [],
+      sheets: [],
+      habits: [],
       entries: [entry('baru-di-hp', { body: 'file' }), entry('lama-di-hp', { body: 'file', updatedAt: later }), entry('tambahan')],
     })
-    expect(result).toEqual({ added: 1, updated: 1, same: 1, photos: 0 })
+    expect(result).toEqual({ added: 1, updated: 1, same: 1, photos: 0, sheets: 0 })
     const all = Object.fromEntries((await db.entries.toArray()).map((e) => [e.id, e.body]))
     expect(all).toEqual({ 'hanya-di-hp': 'hanya-di-hp', 'baru-di-hp': 'hp', 'lama-di-hp': 'file', tambahan: 'tambahan' })
   })
@@ -128,7 +168,7 @@ describe('penggabungan', () => {
       if (++n === 2) throw new DOMException('penuh', 'QuotaExceededError')
       return put.apply(this, args)
     })
-    await expect(mergeBackup({ createdAt: later, photos: [], covers: [], entries: [entry('a', { body: 'ganti', updatedAt: later }), entry('b'), entry('c')] })).rejects.toThrow()
+    await expect(mergeBackup({ createdAt: later, photos: [], covers: [], sheets: [], habits: [], entries: [entry('a', { body: 'ganti', updatedAt: later }), entry('b'), entry('c')] })).rejects.toThrow()
     spy.mockRestore()
     expect(n).toBeGreaterThan(1)
     expect((await db.entries.toArray()).map((e) => e.body)).toEqual(['asli'])

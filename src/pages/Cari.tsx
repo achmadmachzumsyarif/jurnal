@@ -9,33 +9,36 @@ import { Nav } from '../Nav'
 import { firstPhotos } from '../photos'
 import { go } from '../router'
 import { buildIndex, excerpt, search } from '../search'
+import { HAPPY_FROM } from '../sheets'
 import { tagCounts } from '../tags'
 
 const PAGE = 30
 
 /** Diingat selama aplikasi terbuka, supaya hasilnya masih ada setelah membuka sebuah catatan. */
-let last = { query: '', tag: null as string | null, photo: false }
+let last = { query: '', tag: null as string | null, photo: false, happy: false }
 
 export function Cari() {
   const [query, setQuery] = useState(last.query)
   const [tag, setTag] = useState(last.tag)
   const [photo, setPhoto] = useState(last.photo)
+  const [happy, setHappy] = useState(last.happy)
   const [limit, setLimit] = useState(PAGE)
-  useEffect(() => void (last = { query, tag, photo }), [query, tag, photo])
-  useEffect(() => setLimit(PAGE), [query, tag, photo])
+  useEffect(() => void (last = { query, tag, photo, happy }), [query, tag, photo, happy])
+  useEffect(() => setLimit(PAGE), [query, tag, photo, happy])
 
   const entries = useLiveQuery(allActive)
   // uniqueKeys membaca indeks saja, tanpa memuat satu foto pun.
   const withPhoto = useLiveQuery(async () => new Set((await db.photos.orderBy('entryId').uniqueKeys()) as string[]))
+  const happyDates = useLiveQuery(async () => new Set((await db.sheets.filter((s) => (s.joy ?? 0) >= HAPPY_FROM).toArray()).map((s) => s.date)))
   const index = useMemo(() => buildIndex(entries ?? []), [entries])
   const tags = useMemo(() => tagCounts(entries ?? []), [entries])
   const activeTag = tag && tags.includes(tag) ? tag : null
   const shownQuery = useDeferredValue(query)
 
-  const active = !!shownQuery.trim() || !!activeTag || photo
+  const active = !!shownQuery.trim() || !!activeTag || photo || happy
   const results = useMemo(
-    () => (active ? search(index, shownQuery, { tag: activeTag, hasPhoto: photo ? (withPhoto ?? new Set()) : null }) : []),
-    [index, shownQuery, activeTag, photo, withPhoto, active],
+    () => (active ? search(index, shownQuery, { tag: activeTag, hasPhoto: photo ? (withPhoto ?? new Set()) : null, dates: happy ? (happyDates ?? new Set()) : null }) : []),
+    [index, shownQuery, activeTag, photo, withPhoto, happy, happyDates, active],
   )
   const visible = results.slice(0, limit)
   const photos = useLiveQuery(() => firstPhotos(idsOf(visible)), [idsOf(visible).join()])
@@ -60,6 +63,7 @@ export function Cari() {
         </form>
         <div className="strip filters" role="group" aria-label="Filter">
           <button type="button" aria-pressed={photo} onClick={() => setPhoto(!photo)}>Ada foto</button>
+          <button type="button" aria-pressed={happy} onClick={() => setHappy(!happy)}>Hari bahagia</button>
           {tags.map((t) => (
             <button key={t} type="button" aria-pressed={t === activeTag} onClick={() => setTag(t === activeTag ? null : t)}>#{t}</button>
           ))}

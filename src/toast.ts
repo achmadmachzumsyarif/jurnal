@@ -44,6 +44,13 @@ export function takeFailed(id: string) {
   return [...failed].find((d) => d.id === id)
 }
 
+export const takeFailedStory = (date: string) =>
+  [...failed].find((d) => d.value.source === 'lembar' && d.value.entryDate === date)
+
+const closing = new Set<Promise<void>>()
+/** Selesai setelah semua Editor yang baru ditutup menuntaskan simpanan terakhirnya. */
+export const draftsSettled = async () => void (await Promise.all(closing))
+
 async function retryFailed() {
   for (const draft of [...failed]) {
     if ((await draft.finish()) !== 'error') failed.delete(draft)
@@ -75,6 +82,13 @@ export async function removeEntry(id: string) {
 }
 
 export async function closeDraft(draft: Draft) {
+  const work = settle(draft)
+  closing.add(work)
+  await work
+  closing.delete(work)
+}
+
+async function settle(draft: Draft) {
   const result = await draft.finish()
   if (result === 'error') {
     failed.add(draft)

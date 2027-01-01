@@ -1,6 +1,7 @@
 import Dexie from 'dexie'
 import { db, type Entry, type Photo } from './db'
 import { putEntry, type DraftValue } from './entries'
+import { sheetFilled } from './sheets'
 
 const byTime = (a: Photo, b: Photo) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
 
@@ -55,7 +56,7 @@ export interface DayMark {
   count: number
 }
 
-/** Tanggal dalam bulan YYYY-MM yang punya catatan aktif, beserta sampul dan jumlah fotonya. */
+/** Tanggal dalam bulan YYYY-MM yang punya catatan aktif atau Lembar, beserta sampul dan jumlah fotonya. */
 export async function monthMarks(month: string) {
   const entries = await db.entries
     .where('[entryDate+createdAt]')
@@ -66,7 +67,10 @@ export async function monthMarks(month: string) {
   const byDate = new Map<string, Photo[]>(entries.map((e) => [e.entryDate, []]))
   for (const p of await photosOf([...dateOf.keys()])) byDate.get(dateOf.get(p.entryId)!)!.push(p)
   const chosen = new Map((await db.dayCovers.bulkGet([...byDate.keys()])).flatMap((c) => (c ? [[c.entryDate, c.photoId]] : [])))
-  return new Map<string, DayMark>(
+  const marks = new Map<string, DayMark>(
     [...byDate].map(([date, photos]) => [date, { cover: pickCover(photos, chosen.get(date)), count: photos.length }]),
   )
+  const sheets = await db.sheets.where('date').between(`${month}-01`, `${month}-31`, true, true).toArray()
+  for (const s of sheets) if (sheetFilled(s) && !marks.has(s.date)) marks.set(s.date, { count: 0 })
+  return marks
 }

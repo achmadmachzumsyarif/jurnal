@@ -63,7 +63,7 @@ export function Pulihkan() {
       {done ? (
         <section className="glass panel">
           <h2>Selesai dipulihkan</h2>
-          <p role="status">{done.added} catatan ditambahkan, {done.updated} diperbarui, {done.same} tidak berubah.{done.photos > 0 && ` ${done.photos} foto ditambahkan.`}</p>
+          <p role="status">{done.added} catatan ditambahkan, {done.updated} diperbarui, {done.same} tidak berubah.{done.photos > 0 && ` ${done.photos} foto ditambahkan.`}{done.sheets > 0 && ` ${done.sheets} Lembar dipulihkan.`}</p>
           <button type="button" className="primary" onClick={() => go('/', { replace: true })}>Ke Beranda</button>
         </section>
       ) : data ? (
@@ -73,6 +73,7 @@ export function Pulihkan() {
             <div><dt>Dibuat</dt><dd>{formatFullDate(journalDate(new Date(data.createdAt), 0))}, {formatTime(data.createdAt)}</dd></div>
             <div><dt>Catatan</dt><dd>{data.entries.length - trashed}</dd></div>
             <div><dt>Foto</dt><dd>{data.photos.length}</dd></div>
+            <div><dt>Lembar</dt><dd>{data.sheets.length}</dd></div>
             <div><dt>Di Sampah</dt><dd>{trashed}</dd></div>
           </dl>
           <p>Isinya digabung dengan jurnal di HP ini. Tidak ada catatan yang dihapus. Kalau ada catatan yang sama, versi terbaru yang dipakai.</p>

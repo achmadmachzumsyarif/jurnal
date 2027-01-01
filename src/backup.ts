@@ -1,5 +1,7 @@
 import { isDate } from './date'
-import { db, type DayCover, type Entry, type Photo } from './db'
+import { db, type DayCover, type Entry, type Habit, type Photo, type Sheet, type SheetItem } from './db'
+import { entriesOn } from './entries'
+import { MAX_JOY } from './sheets'
 
 /*
  * Format file cadangan (semua angka big-endian):
@@ -16,11 +18,12 @@ import { db, type DayCover, type Entry, type Photo } from './db'
  * Versi 1 (Tahap 2): tanpa foto, ekor = SHA-256 semua byte sebelumnya.
  * Versi 2 (Tahap 3): ekor = SHA-256 dari gabungan SHA-256 kepala dan setiap bagian,
  * sehingga file besar bisa diolah sebagian demi sebagian.
+ * Versi 3 (Tahap 4): sama dengan versi 2, JSON ditambah Lembar dan kebiasaan.
  */
 type Bytes = Uint8Array<ArrayBuffer>
 
 const MAGIC = new TextEncoder().encode('JURNALBK')
-const VERSION = 2
+const VERSION = 3
 const ITERATIONS = 600_000
 const MAX_ITERATIONS = 10_000_000
 const SALT = 16
@@ -41,6 +44,8 @@ export interface BackupData {
   entries: Entry[]
   photos: Photo[]
   covers: DayCover[]
+  sheets: Sheet[]
+  habits: Habit[]
 }
 
 async function deriveKey(password: string, salt: Bytes, iterations: number) {
@@ -153,16 +158,20 @@ export async function open(file: Blob, password: string): Promise<Blob[]> {
 }
 
 export async function createBackup(password: string, now = new Date(), iterations?: number) {
-  const { entries, photos, covers } = await db.transaction('r', db.entries, db.photos, db.dayCovers, async () => ({
+  const { entries, photos, covers, sheets, habits } = await db.transaction('r', [db.entries, db.photos, db.dayCovers, db.sheets, db.habitList], async () => ({
     entries: await db.entries.toArray(),
     photos: await db.photos.toArray(),
     covers: await db.dayCovers.toArray(),
+    sheets: await db.sheets.toArray(),
+    habits: await db.habitList.toArray(),
   }))
   const data = {
     createdAt: now.toISOString(),
     entries,
     photos: photos.map(({ id, entryId, createdAt }) => ({ id, entryId, createdAt })),
     covers,
+    sheets,
+    habits,
   }
   return seal([new Blob([JSON.stringify(data)]), ...photos.flatMap((p) => [p.blob, p.thumb])], password, iterations)
 }
@@ -185,6 +194,31 @@ function toEntry(raw: unknown): Entry {
   return { id, entryDate, title, body, source, tags, createdAt, updatedAt, deletedAt }
 }
 
+const isText = (v: unknown): v is string => typeof v === 'string'
+const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
+
+function toSheet(raw: unknown): Sheet {
+  const s = raw as Sheet
+  const list = <T extends SheetItem>(items: T[], valid: (x: T) => boolean = () => true) =>
+    isList(items) && (items as T[]).every((x) => isText(x.id) && isText(x.text) && valid(x))
+  const valid =
+    isDate(s.date) && isTime(s.updatedAt) &&
+    list(s.carry) && list(s.tomorrow) &&
+    list(s.dump, (d) => d.taskId === null || isText(d.taskId)) &&
+    list(s.tasks, (t) => isBool(t.done) && (t.when === null || isText(t.when))) &&
+    (s.joy === null || (Number.isInteger(s.joy) && s.joy >= 0 && s.joy <= MAX_JOY)) &&
+    isList(s.habits) && s.habits.every((h) => isText(h.id) && isText(h.name) && isBool(h.done))
+  if (!valid) throw new BackupError('damaged')
+  const { date, carry, dump, tasks, tomorrow, joy, habits, updatedAt } = s
+  return { date, carry, dump, tasks, tomorrow, joy, habits, updatedAt }
+}
+
+function toHabit(raw: unknown): Habit {
+  const { id, name, order, active } = raw as Habit
+  if (!isText(id) || !id || !isText(name) || typeof order !== 'number' || !isBool(active)) throw new BackupError('damaged')
+  return { id, name, order, active }
+}
+
 const isList = (v: unknown): v is Record<string, unknown>[] => Array.isArray(v) && v.every((x) => x && typeof x === 'object')
 
 export async function readBackup(file: Blob, password: string): Promise<BackupData> {
@@ -196,9 +230,9 @@ export async function readBackup(file: Blob, password: string): Promise<BackupDa
     throw new BackupError('damaged')
   }
   if (!data || !isTime(data.createdAt) || !isList(data.entries)) throw new BackupError('damaged')
-  // Versi 1 tidak punya foto.
-  const { photos = [], covers = [] } = data
-  if (!isList(photos) || !isList(covers) || files.length !== photos.length * 2) throw new BackupError('damaged')
+  // Versi 1 tidak punya foto; versi 2 tidak punya Lembar.
+  const { photos = [], covers = [], sheets = [], habits = [] } = data
+  if (!isList(photos) || !isList(covers) || !isList(sheets) || !isList(habits) || files.length !== photos.length * 2) throw new BackupError('damaged')
   return {
     createdAt: data.createdAt,
     entries: data.entries.map(toEntry),
@@ -211,12 +245,14 @@ export async function readBackup(file: Blob, password: string): Promise<BackupDa
       if (!isDate(entryDate as string) || typeof photoId !== 'string') throw new BackupError('damaged')
       return { entryDate: entryDate as string, photoId }
     }),
+    sheets: sheets.map(toSheet),
+    habits: habits.map(toHabit),
   }
 }
 
 /** Gabungkan dalam satu transaksi: berhasil seluruhnya atau tidak mengubah apa pun. */
 export async function mergeBackup(data: BackupData) {
-  return db.transaction('rw', db.entries, db.photos, db.dayCovers, async () => {
+  return db.transaction('rw', [db.entries, db.photos, db.dayCovers, db.sheets, db.habitList], async () => {
     const current = await db.entries.bulkGet(data.entries.map((e) => e.id))
     const changed = data.entries.filter((e, i) => {
       const old = current[i]
@@ -233,6 +269,31 @@ export async function mergeBackup(data: BackupData) {
     const chosen = await db.dayCovers.bulkGet(data.covers.map((c) => c.entryDate))
     await db.dayCovers.bulkAdd(data.covers.filter((_, i) => !chosen[i]))
 
-    return { added, updated: changed.length - added, same: data.entries.length - changed.length, photos: photos.length }
+    await keepOneStory(changed)
+
+    const oldSheets = await db.sheets.bulkGet(data.sheets.map((s) => s.date))
+    const sheets = data.sheets.filter((s, i) => !oldSheets[i] || Date.parse(s.updatedAt) > Date.parse(oldSheets[i].updatedAt))
+    await db.sheets.bulkPut(sheets)
+    const habits = await db.habitList.toArray()
+    await db.habitList.bulkAdd(
+      data.habits.filter((h) => !habits.some((x) => x.id === h.id || (x.active && h.active && x.name === h.name))),
+    )
+
+    return {
+      added,
+      updated: changed.length - added,
+      same: data.entries.length - changed.length,
+      photos: photos.length,
+      sheets: sheets.length,
+    }
   })
+}
+
+/** Jika HP dan cadangan punya Cerita berbeda di tanggal yang sama, yang terbaru tetap Cerita; lainnya jadi catatan biasa. */
+async function keepOneStory(changed: Entry[]) {
+  for (const date of new Set(changed.filter((e) => e.source === 'lembar' && !e.deletedAt).map((e) => e.entryDate))) {
+    const stories = (await entriesOn(date)).filter((e) => e.source === 'lembar')
+    stories.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    for (const e of stories.slice(1)) await db.entries.update(e.id, { source: 'editor' })
+  }
 }

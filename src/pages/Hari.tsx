@@ -10,6 +10,7 @@ import { photosOf, pickCover, setCover } from '../photos'
 import { back, go, writeNew } from '../router'
 import { removeEntry, showToast, useToast } from '../toast'
 import { useSwipe } from '../useSwipe'
+import { MAX_JOY, sheetFilled } from '../sheets'
 import { useToday } from '../useToday'
 
 export function Hari({ date }: { date: string }) {
@@ -17,7 +18,8 @@ export function Hari({ date }: { date: string }) {
   const day = useLiveQuery(async () => {
     const entries = await entriesOn(date)
     const photos = await photosOf(entries.map((e) => e.id))
-    return { entries, photos, cover: pickCover(photos, (await db.dayCovers.get(date))?.photoId) }
+    const sheet = await db.sheets.get(date)
+    return { entries, photos, sheet, cover: pickCover(photos, (await db.dayCovers.get(date))?.photoId) }
   }, [date])
   const entries = day?.entries
   const [picked, setPicked] = useState<string | null>(null)
@@ -65,6 +67,12 @@ export function Hari({ date }: { date: string }) {
       </div>
       <main className="day-sheet">
         <h1>{formatFullDate(date)}</h1>
+        {sheetFilled(day?.sheet) && (
+          <div className="day-sheet-link">
+            <span>{day!.sheet!.joy === null ? 'Ada Lembar' : `Bahagia ${day!.sheet!.joy} dari ${MAX_JOY}`}</span>
+            <button type="button" className="text-button" onClick={() => go(`/lembar?tanggal=${date}`)}>Buka Lembar</button>
+          </div>
+        )}
         {entries?.length === 0 && <p>Tidak ada catatan di tanggal ini.</p>}
         {!!entries?.length && (
           <section aria-label="Catatan">
@@ -74,7 +82,7 @@ export function Hari({ date }: { date: string }) {
                 <article key={e.id} className="entry">
                   <div className="entry-head">
                     <div>
-                      {e.title.trim() && <h2>{e.title.trim()}</h2>}
+                      {(e.title.trim() || e.source === 'lembar') && <h2>{name}</h2>}
                       <span className="meta">{formatTime(e.createdAt)}</span>
                     </div>
                     <button type="button" className="icon-button accent" aria-label={`Ubah ${name}`} onClick={() => go(`/tulis/${e.id}`)}><PenIcon /></button>

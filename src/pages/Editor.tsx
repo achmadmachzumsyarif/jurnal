@@ -11,12 +11,12 @@ import { PhotoImage } from '../PhotoImage'
 import { photosOf, removePhoto, undoRemovePhoto } from '../photos'
 import { back, closeTo, isFresh, markOpened } from '../router'
 import { TagEditor } from '../TagEditor'
-import { closeDraft, showToast, takeFailed } from '../toast'
+import { closeDraft, draftsSettled, showToast, takeFailed } from '../toast'
 
-export function Editor({ id, date }: { id: string; date: string | null }) {
+export function Editor({ id, date, story }: { id: string; date: string | null; story: boolean }) {
   const today = journalDate()
   const startDate = isDate(date) && date <= today ? date : today
-  const blank = () => new Draft(id, { entryDate: startDate, title: '', body: '' }, false)
+  const blank = () => new Draft(id, { entryDate: startDate, title: '', body: '', ...(story && { source: 'lembar' as const }) }, false)
   // Catatan baru langsung tampil tanpa menunggu database, agar papan ketik muncul dalam satu ketukan.
   const [draft, setDraft] = useState<Draft | 'trashed' | 'missing' | 'failed' | null>(() => takeFailed(id) ?? (isFresh(id) ? blank() : null))
 
@@ -24,7 +24,7 @@ export function Editor({ id, date }: { id: string; date: string | null }) {
     markOpened(id)
     if (draft) return
     let alive = true
-    db.entries.get(id).then(
+    draftsSettled().then(() => db.entries.get(id)).then(
       (e) => {
         if (!alive) return
         if (e?.deletedAt) setDraft('trashed')

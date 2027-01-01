@@ -9,6 +9,8 @@ export interface DraftValue {
   title: string
   body: string
   tags?: string[]
+  /** Hanya dipakai saat catatan dibuat. */
+  source?: Entry['source']
 }
 
 /** Tanpa judul dan isi. Catatan tanpa tulisan tetap disimpan jika punya foto. */
@@ -27,14 +29,23 @@ export async function saveEntry(id: string, value: DraftValue, now = new Date())
 }
 
 /** Dipakai di dalam transaksi. */
-export async function putEntry(id: string, { entryDate, title, body, tags }: DraftValue, now: Date) {
+export async function putEntry(id: string, { entryDate, title, body, tags, source = 'editor' }: DraftValue, now: Date) {
   const at = now.toISOString()
   const old = await db.entries.get(id)
-  await db.entries.put(
-    old
-      ? { ...old, entryDate, title, body, tags: tags ?? old.tags, updatedAt: at }
-      : { id, entryDate, title, body, source: 'editor', tags: tags ?? [], createdAt: at, updatedAt: at, deletedAt: null },
-  )
+  const entry: Entry = old
+    ? { ...old, entryDate, title, body, tags: tags ?? old.tags, updatedAt: at }
+    : { id, entryDate, title, body, source, tags: tags ?? [], createdAt: at, updatedAt: at, deletedAt: null }
+  await db.entries.put(await settleSource(entry))
+}
+
+/** Cerita hari ini milik tanggal itu, jika ada. */
+export const storyOn = async (date: string) => (await entriesOn(date)).find((e) => e.source === 'lembar')
+
+/** Paling banyak satu Cerita per tanggal: yang datang belakangan menjadi catatan biasa. */
+async function settleSource(entry: Entry): Promise<Entry> {
+  if (entry.source !== 'lembar' || entry.deletedAt) return entry
+  const story = await storyOn(entry.entryDate)
+  return story && story.id !== entry.id ? { ...entry, source: 'editor' } : entry
 }
 
 /** Mengembalikan true jika catatan memang dipindahkan. */
@@ -45,8 +56,11 @@ export async function trashEntry(id: string, now = new Date()) {
 }
 
 export async function restoreEntry(id: string, now = new Date()) {
-  const changed = await db.entries.update(id, { deletedAt: null, updatedAt: now.toISOString() })
-  if (!changed) throw new Error('Catatan sudah tidak ada')
+  await db.transaction('rw', db.entries, async () => {
+    const entry = await db.entries.get(id)
+    if (!entry) throw new Error('Catatan sudah tidak ada')
+    await db.entries.put(await settleSource({ ...entry, deletedAt: null, updatedAt: now.toISOString() }))
+  })
 }
 
 /** Hapus permanen catatan yang sudah 30 hari di Sampah, beserta fotonya. */
@@ -90,10 +104,11 @@ export async function trashedEntries() {
 }
 
 /** Judul dan cuplikan untuk daftar. Tanpa judul, baris pertama isi dipakai sebagai judul. */
-export function preview(e: Pick<Entry, 'title' | 'body'>) {
+export function preview(e: Pick<Entry, 'title' | 'body'> & Partial<Pick<Entry, 'source'>>) {
   const title = e.title.trim()
   const body = e.body.trim()
   if (title) return { title, text: body }
+  if (e.source === 'lembar') return { title: 'Cerita hari ini', text: body }
   if (!body) return { title: 'Foto', text: '' }
   const [first, ...rest] = body.split('\n')
   return { title: first.trim(), text: rest.join('\n').trim() }
