@@ -11,6 +11,7 @@ const common = {
 
 export default defineConfig({
   testDir: 'e2e',
+  fullyParallel: true,
   use: { baseURL: 'http://localhost:4173' },
   projects: [
     { name: 'hp-390', use: { ...common, viewport: { width: 390, height: 844 } } },
