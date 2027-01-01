@@ -3,6 +3,7 @@ import { formatFullDate, journalDate } from '../date'
 import { trashedEntries } from '../entries'
 import { ChevronRight } from '../icons'
 import { Nav } from '../Nav'
+import { useLock } from '../lock'
 import { install, usePwa } from '../pwa'
 import { go } from '../router'
 import { getSetting } from '../settings'
@@ -11,6 +12,7 @@ export function Pengaturan() {
   const last = useLiveQuery(() => getSetting('lastBackupAt'))
   const trash = useLiveQuery(async () => (await trashedEntries()).length)
   const pwa = usePwa()
+  const locked = useLock() === 'open'
 
   return (
     <>
@@ -28,6 +30,13 @@ export function Pengaturan() {
           </div>
         </section>
         <section className="glass list settings">
+          <button type="button" className="setting" onClick={() => go('/kunci')}>
+            <span>
+              <span>Kunci aplikasi</span>
+              <small>{locked ? 'Aktif. Minta kata sandi setelah 5 menit' : 'Tidak aktif'}</small>
+            </span>
+            <span className={locked ? 'switch-mark on' : 'switch-mark'} aria-hidden="true" />
+          </button>
           <button type="button" className="setting" onClick={() => go('/atur-lembar')}>
             <span>
               <span>Atur Lembar</span>

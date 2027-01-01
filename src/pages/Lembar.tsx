@@ -7,6 +7,7 @@ import { storyOn } from '../entries'
 import { HabitDots } from '../HabitDots'
 import { BackIcon, CloseIcon } from '../icons'
 import { Nav } from '../Nav'
+import { settled, track } from '../pending'
 import { go, openStory } from '../router'
 import { getEveningHour } from '../settings'
 import { AddForm, ListDialog, TaskDialog } from '../SheetDialogs'
@@ -14,7 +15,7 @@ import {
   acceptCarry, addDump, addTask, addTomorrow, dumpToTask, editSheet, habitWeek, loadSheet, MAX_JOY, removeTask, setItems,
   setJoy, skipCarry, tapJoy, toggleHabit, unskipCarry, updateTask, weekSheets,
 } from '../sheets'
-import { closeDraft, draftsSettled, showToast, takeFailedStory } from '../toast'
+import { closeDraft, showToast, takeFailedStory } from '../toast'
 import { useToday } from '../useToday'
 
 type Save = (change: (s: Sheet) => void) => void
@@ -57,7 +58,7 @@ function Panel({ date, today, part }: { date: string; today: string; part: Part 
   const [dialog, setDialog] = useState<string | null>(null)
 
   const save: Save = (change) =>
-    void editSheet(date, change).catch(() => {
+    void track(editSheet(date, change)).catch(() => {
       // Pesan tidak terlihat di balik dialog yang terbuka.
       setDialog(null)
       showToast({ text: 'Lembar gagal disimpan', action: { label: 'Coba lagi', run: () => save(change) } })
@@ -249,7 +250,7 @@ function Story({ date }: { date: string }) {
     if (draft) return
     let alive = true
     // Tunggu Editor selesai menyimpan, agar tidak memuat versi lama.
-    draftsSettled().then(() => storyOn(date)).then(
+    settled().then(() => storyOn(date)).then(
       (e) => alive && setDraft(e
         ? new Draft(e.id, { entryDate: date, title: e.title, body: e.body, tags: e.tags, source: 'lembar' }, true)
         : new Draft(crypto.randomUUID(), { entryDate: date, title: '', body: '', source: 'lembar' }, false)),

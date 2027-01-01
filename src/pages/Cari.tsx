@@ -8,22 +8,21 @@ import { SearchIcon } from '../icons'
 import { Nav } from '../Nav'
 import { firstPhotos } from '../photos'
 import { go } from '../router'
-import { buildIndex, excerpt, search } from '../search'
+import { buildIndex, excerpt, lastSearch, rememberSearch, search } from '../search'
 import { HAPPY_FROM } from '../sheets'
 import { tagCounts } from '../tags'
 
 const PAGE = 30
 
-/** Diingat selama aplikasi terbuka, supaya hasilnya masih ada setelah membuka sebuah catatan. */
-let last = { query: '', tag: null as string | null, photo: false, happy: false }
 
 export function Cari() {
+  const [last] = useState(lastSearch)
   const [query, setQuery] = useState(last.query)
   const [tag, setTag] = useState(last.tag)
   const [photo, setPhoto] = useState(last.photo)
   const [happy, setHappy] = useState(last.happy)
   const [limit, setLimit] = useState(PAGE)
-  useEffect(() => void (last = { query, tag, photo, happy }), [query, tag, photo, happy])
+  useEffect(() => rememberSearch({ query, tag, photo, happy }), [query, tag, photo, happy])
   useEffect(() => setLimit(PAGE), [query, tag, photo, happy])
 
   const entries = useLiveQuery(allActive)

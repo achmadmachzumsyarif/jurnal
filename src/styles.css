@@ -353,6 +353,22 @@ button:disabled { opacity: 0.6; }
 .recap-habit > :first-child { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
 .recap-habit > :last-child { width: 44px; text-align: right; color: var(--soft); }
 
+/* Kunci */
+.lock-page { height: 100%; padding: 16px 16px 96px; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; }
+.lock-page form { margin: auto 0; padding: 28px 20px 20px; border-radius: 30px; display: flex; flex-direction: column; gap: 16px; }
+.lock-page h1 { font-size: 28px; line-height: 36px; }
+.lock-page label { font-size: 15px; line-height: 22px; }
+.lock-page p { font-size: 14px; line-height: 21px; color: var(--soft); }
+.lock-page .error { color: var(--ink); }
+.lock-input { position: relative; margin-top: 6px; }
+.lock-input input { width: 100%; height: 52px; padding: 0 122px 0 18px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 26px; background: rgba(27, 20, 49, 0.5); font-size: 16px; font-weight: 500; }
+.lock-input button { position: absolute; right: 6px; top: 4px; height: 44px; padding: 0 12px; color: var(--accent); font-size: 14px; font-weight: 600; }
+.switch-mark { flex: none; width: 56px; height: 32px; padding: 4px; border-radius: 16px; background: rgba(255, 255, 255, 0.28); }
+.switch-mark::before { content: ''; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+.switch-mark.on { background: #c05a93; align-items: flex-end; }
+.check input { flex: none; }
+@media (max-height: 560px) { .lock-page { padding-bottom: 16px; } .lock-page form { padding: 16px 20px; gap: 10px; } .lock-page svg { display: none; } }
+
 /* Navigasi dan pesan */
 .nav {
   position: absolute; left: 12px; right: 12px; bottom: 14px; height: 68px; padding: 0 6px;

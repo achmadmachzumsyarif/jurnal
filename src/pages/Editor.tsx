@@ -6,12 +6,13 @@ import { db } from '../db'
 import { Draft } from '../draft'
 import { BackIcon, ChevronDown, PlusIcon } from '../icons'
 import { Notice } from '../Notice'
+import { settled, track } from '../pending'
 import { PhotoDialog } from '../PhotoDialog'
 import { PhotoImage } from '../PhotoImage'
 import { photosOf, removePhoto, undoRemovePhoto } from '../photos'
 import { back, closeTo, isFresh, markOpened } from '../router'
 import { TagEditor } from '../TagEditor'
-import { closeDraft, draftsSettled, showToast, takeFailed } from '../toast'
+import { closeDraft, showToast, takeFailed } from '../toast'
 
 export function Editor({ id, date, story }: { id: string; date: string | null; story: boolean }) {
   const today = journalDate()
@@ -24,7 +25,7 @@ export function Editor({ id, date, story }: { id: string; date: string | null; s
     markOpened(id)
     if (draft) return
     let alive = true
-    draftsSettled().then(() => db.entries.get(id)).then(
+    settled().then(() => db.entries.get(id)).then(
       (e) => {
         if (!alive) return
         if (e?.deletedAt) setDraft('trashed')
@@ -59,7 +60,7 @@ function Form({ draft }: { draft: Draft }) {
 
   const pick = async (files: File[]) => {
     setAdding((n) => n + files.length)
-    await addPhotos(draft, files)
+    await track(addPhotos(draft, files))
     setAdding((n) => n - files.length)
   }
   const remove = async (id: string) => {

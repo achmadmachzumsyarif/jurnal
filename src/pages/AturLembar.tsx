@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { journalDate } from '../date'
 import type { Habit } from '../db'
+import { track } from '../pending'
 import { PageHead } from '../PageHead'
 import { DAY_START_CHOICES, EVENING_CHOICES, getDayStartHour, getEveningHour, setHour } from '../settings'
 import { AddForm, EditText } from '../SheetDialogs'
@@ -17,7 +18,7 @@ export function AturLembar() {
   const [editing, setEditing] = useState<string | null>(null)
 
   const attempt = (work: () => Promise<unknown>, text = 'Perubahan gagal disimpan') =>
-    work().catch(() => showToast({ text, action: { label: 'Coba lagi', run: () => void attempt(work, text) } }))
+    track(work()).catch(() => showToast({ text, action: { label: 'Coba lagi', run: () => void attempt(work, text) } }))
 
   const add = (name: string) =>
     void attempt(async () => {

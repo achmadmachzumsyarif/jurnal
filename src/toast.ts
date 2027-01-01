@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Draft } from './draft'
 import { restoreEntry, trashEntry } from './entries'
+import { track } from './pending'
 
 export interface Toast {
   text: string
@@ -34,6 +35,12 @@ export function showToast(next: Toast) {
   timer = setTimeout(() => set(null), SHOW_MS)
 }
 
+export function clearToast() {
+  if (failed.size) return
+  clearTimeout(timer)
+  set(null)
+}
+
 function showFailed() {
   clearTimeout(timer)
   set(failed.size ? { text: 'Catatan gagal disimpan', action: { label: 'Coba lagi', run: retryFailed } } : null)
@@ -47,11 +54,9 @@ export function takeFailed(id: string) {
 export const takeFailedStory = (date: string) =>
   [...failed].find((d) => d.value.source === 'lembar' && d.value.entryDate === date)
 
-const closing = new Set<Promise<void>>()
-/** Selesai setelah semua Editor yang baru ditutup menuntaskan simpanan terakhirnya. */
-export const draftsSettled = async () => void (await Promise.all(closing))
+export const hasFailed = () => failed.size > 0
 
-async function retryFailed() {
+export async function retryFailed() {
   for (const draft of [...failed]) {
     if ((await draft.finish()) !== 'error') failed.delete(draft)
   }
@@ -81,12 +86,8 @@ export async function removeEntry(id: string) {
   }
 }
 
-export async function closeDraft(draft: Draft) {
-  const work = settle(draft)
-  closing.add(work)
-  await work
-  closing.delete(work)
-}
+/** Simpanan terakhir tercatat di pending, sehingga halaman berikutnya dan kunci bisa menunggunya. */
+export const closeDraft = (draft: Draft) => track(settle(draft))
 
 async function settle(draft: Draft) {
   const result = await draft.finish()

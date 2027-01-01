@@ -24,7 +24,7 @@ it('pembaruan database dari Tahap 1-2 tidak mengubah catatan lama', async () => 
   const next = new Dexie('jurnal-lama')
   for (const v of (db as unknown as { _versions: { _cfg: { version: number; storesSource: Record<string, string> } }[] })._versions)
     next.version(v._cfg.version).stores(v._cfg.storesSource)
-  expect(next.verno).toBe(3)
+  expect(next.verno).toBe(4)
   expect(await next.table('entries').toArray()).toEqual([row])
   expect(await next.table('settings').count()).toBe(1)
   expect(await next.table('photos').count()).toBe(0)

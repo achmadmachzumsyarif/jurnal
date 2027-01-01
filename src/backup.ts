@@ -1,6 +1,8 @@
+import { openPhoto, sealPhoto } from './cipher'
 import { isDate } from './date'
 import { db, type DayCover, type Entry, type Habit, type Photo, type Sheet, type SheetItem } from './db'
 import { entriesOn } from './entries'
+import { deriveKey, ITERATIONS } from './password'
 import { MAX_JOY } from './sheets'
 
 /*
@@ -24,14 +26,11 @@ type Bytes = Uint8Array<ArrayBuffer>
 
 const MAGIC = new TextEncoder().encode('JURNALBK')
 const VERSION = 3
-const ITERATIONS = 600_000
 const MAX_ITERATIONS = 10_000_000
 const SALT = 16
 const IV = 12
 const HASH = 32
 const HEADER = MAGIC.length + 1 + 4 + SALT
-
-export const MIN_PASSWORD = 8
 
 export class BackupError extends Error {
   constructor(readonly kind: 'not-backup' | 'damaged' | 'newer' | 'password') {
@@ -46,19 +45,6 @@ export interface BackupData {
   covers: DayCover[]
   sheets: Sheet[]
   habits: Habit[]
-}
-
-async function deriveKey(password: string, salt: Bytes, iterations: number) {
-  // NFC: huruf yang sama menghasilkan kunci yang sama walaupun papan ketiknya berbeda.
-  const raw = new TextEncoder().encode(password.normalize('NFC'))
-  const base = await crypto.subtle.importKey('raw', raw, 'PBKDF2', false, ['deriveKey'])
-  return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
-    base,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt'],
-  )
 }
 
 function concat(parts: Uint8Array[]): Bytes {
@@ -82,8 +68,8 @@ const sha256 = async (data: Bytes) => new Uint8Array(await crypto.subtle.digest(
 
 const read = async (file: Blob, from: number, to?: number) => new Uint8Array(await file.slice(from, to).arrayBuffer())
 
-/** Enkripsi bagian-bagian menjadi satu file. */
-export async function seal(parts: Blob[], password: string, iterations = ITERATIONS): Promise<Blob> {
+/** Enkripsi bagian-bagian menjadi satu file. Bagian berupa fungsi baru dibuat saat gilirannya. */
+export async function seal(parts: (Blob | (() => Promise<Blob>))[], password: string, iterations = ITERATIONS): Promise<Blob> {
   const salt = crypto.getRandomValues(new Uint8Array(SALT))
   const header = concat([MAGIC, new Uint8Array([VERSION]), u32(iterations), salt])
   const key = await deriveKey(password, salt, iterations)
@@ -92,7 +78,7 @@ export async function seal(parts: Blob[], password: string, iterations = ITERATI
   for (const [i, part] of parts.entries()) {
     const iv = crypto.getRandomValues(new Uint8Array(IV))
     const additionalData = aad(header, i, i === parts.length - 1)
-    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData }, key, await part.arrayBuffer()))
+    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData }, key, await (part instanceof Blob ? part : await part()).arrayBuffer()))
     const chunk = concat([u32(sealed.length), iv, sealed])
     hashes.push(await sha256(chunk))
     out.push(new Blob([chunk])) // Blob, bukan array, supaya browser boleh menaruhnya di luar memori.
@@ -173,7 +159,7 @@ export async function createBackup(password: string, now = new Date(), iteration
     sheets,
     habits,
   }
-  return seal([new Blob([JSON.stringify(data)]), ...photos.flatMap((p) => [p.blob, p.thumb])], password, iterations)
+  return seal([new Blob([JSON.stringify(data)]), ...photos.flatMap((p) => [() => openPhoto(p, 'blob'), () => openPhoto(p, 'thumb')])], password, iterations)
 }
 
 const isTime = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v))
@@ -252,6 +238,12 @@ export async function readBackup(file: Blob, password: string): Promise<BackupDa
 
 /** Gabungkan dalam satu transaksi: berhasil seluruhnya atau tidak mengubah apa pun. */
 export async function mergeBackup(data: BackupData) {
+  // Enkripsi foto tidak bisa di dalam transaksi.
+  const known = new Set(data.entries.map((e) => e.id))
+  const stored = new Set(await db.photos.toCollection().primaryKeys())
+  const fresh: Photo[] = []
+  for (const p of data.photos) if (!stored.has(p.id) && known.has(p.entryId)) fresh.push(await sealPhoto(p))
+
   return db.transaction('rw', [db.entries, db.photos, db.dayCovers, db.sheets, db.habitList], async () => {
     const current = await db.entries.bulkGet(data.entries.map((e) => e.id))
     const changed = data.entries.filter((e, i) => {
@@ -262,10 +254,7 @@ export async function mergeBackup(data: BackupData) {
     const added = data.entries.filter((_, i) => !current[i]).length
 
     // Foto tidak punya Sampah, jadi cadangan satu-satunya jalan kembali: semua yang belum ada ditambahkan.
-    const known = new Set(data.entries.map((e) => e.id))
-    const have = await db.photos.bulkGet(data.photos.map((p) => p.id))
-    const photos = data.photos.filter((p, i) => !have[i] && known.has(p.entryId))
-    await db.photos.bulkAdd(photos)
+    await db.photos.bulkPut(fresh)
     const chosen = await db.dayCovers.bulkGet(data.covers.map((c) => c.entryDate))
     await db.dayCovers.bulkAdd(data.covers.filter((_, i) => !chosen[i]))
 
@@ -283,7 +272,7 @@ export async function mergeBackup(data: BackupData) {
       added,
       updated: changed.length - added,
       same: data.entries.length - changed.length,
-      photos: photos.length,
+      photos: fresh.length,
       sheets: sheets.length,
     }
   })

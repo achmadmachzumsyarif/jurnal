@@ -36,3 +36,9 @@ export function excerpt(entry: Entry, query: string) {
   const from = text.lastIndexOf(' ', at - 25) + 1
   return { title, text: `…${text.slice(from)}` }
 }
+
+const EMPTY = { query: '', tag: null as string | null, photo: false, happy: false }
+let last = EMPTY
+/** Diingat selama aplikasi terbuka, supaya hasilnya masih ada setelah membuka sebuah catatan. */
+export const lastSearch = () => last
+export const rememberSearch = (next = EMPTY) => void (last = next)

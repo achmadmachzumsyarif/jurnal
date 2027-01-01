@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { cipher } from './cipher'
 
 export interface Entry {
   id: string
@@ -22,6 +23,8 @@ export interface Photo {
   /** JPEG persegi 240 px untuk Kalender dan daftar */
   thumb: Blob
   createdAt: string
+  /** Benar jika blob dan thumb terenkripsi. Tampilkan lewat openPhoto(). */
+  sealed?: boolean
 }
 
 /** Hanya terisi jika pengguna memilih sampul sendiri. */
@@ -70,6 +73,8 @@ export interface Setting {
 export const db = new Dexie('jurnal', {
   // Data dipastikan tertulis ke penyimpanan HP sebelum dianggap tersimpan.
   chromeTransactionDurability: 'strict',
+  // Tidak ada salinan isi jurnal yang tertinggal di memori setelah terkunci.
+  cache: 'disabled',
 }) as Dexie & {
   entries: EntityTable<Entry, 'id'>
   settings: EntityTable<Setting, 'key'>
@@ -95,3 +100,8 @@ db.version(3).stores({
   sheets: 'date',
   habitList: 'id',
 })
+
+// Kunci aplikasi: kolomnya sama, tetapi isinya bisa terenkripsi (lihat cipher.ts).
+db.version(4).stores({})
+
+db.use(cipher)

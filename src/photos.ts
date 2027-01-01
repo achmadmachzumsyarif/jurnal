@@ -1,4 +1,5 @@
 import Dexie from 'dexie'
+import { sealPhoto } from './cipher'
 import { db, type Entry, type Photo } from './db'
 import { putEntry, type DraftValue } from './entries'
 import { sheetFilled } from './sheets'
@@ -7,7 +8,7 @@ const byTime = (a: Photo, b: Photo) => a.createdAt.localeCompare(b.createdAt) ||
 
 /** Simpan foto beserta catatannya dalam satu transaksi, sehingga tidak ada foto tanpa pemilik. */
 export async function addPhoto(entryId: string, value: DraftValue, image: Pick<Photo, 'blob' | 'thumb'>, now = new Date()) {
-  const photo: Photo = { id: crypto.randomUUID(), entryId, ...image, createdAt: now.toISOString() }
+  const photo = await sealPhoto<Photo>({ id: crypto.randomUUID(), entryId, ...image, createdAt: now.toISOString() })
   await db.transaction('rw', db.entries, db.photos, async () => {
     await putEntry(entryId, value, now)
     await db.photos.add(photo)

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { openPhoto } from '../src/cipher'
 import { BackupError, createBackup, expectedHash, mergeBackup, open, readBackup, seal } from '../src/backup'
 import { db, type Entry } from '../src/db'
 import { saveEntry, trashEntry } from '../src/entries'
@@ -90,7 +91,7 @@ it('tetap bisa membuka cadangan dari Tahap 2', async () => {
 it('tetap bisa membuka cadangan dari Tahap 3', async () => {
   await mergeBackup(await readBackup(new Blob([readFileSync('tests/contoh/cadangan-v2.txt')]), 'sandi-contoh'))
   expect(await db.entries.toArray()).toMatchObject([{ id: 'a', title: 'Berfoto', tags: ['lama'] }])
-  expect(await (await photosOf(['a']))[0].blob.text()).toBe('besar')
+  expect(await (await openPhoto((await photosOf(['a']))[0], 'blob')).text()).toBe('besar')
   expect(await db.dayCovers.count()).toBe(1)
 })
 
@@ -128,7 +129,7 @@ it('mengembalikan foto dan sampul, tanpa mengganti sampul yang sudah dipilih di 
   const second = await addPhoto('a', { entryDate: '2027-01-27', title: '', body: 'x' }, image('2'))
   await setCover('2027-01-27', second.id)
   const file = await createBackup(PASS, new Date(), FAST)
-  const texts = async () => Promise.all((await photosOf(['a'])).flatMap((p) => [p.blob.text(), p.thumb.text()]))
+  const texts = async () => Promise.all((await photosOf(['a'])).flatMap((p) => [openPhoto(p, 'blob'), openPhoto(p, 'thumb')].map(async (b) => (await b).text())))
   const before = await texts()
   for (const t of [db.entries, db.photos, db.dayCovers]) await t.clear()
   expect(await mergeBackup(await readBackup(file, PASS))).toMatchObject({ added: 1, photos: 2 })

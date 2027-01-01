@@ -45,3 +45,6 @@ export const BookArt = () => (
     <path d="M104 96 L108 80 L140 46 L150 56 L118 90Z" stroke="#FFFFFF" />
   </svg>
 )
+export const lockArt = (
+  <svg width="44" height="44" viewBox="0 0 44 44" {...line} stroke="#FFC58F" strokeWidth="2.6"><path d="M9 20 H35 V38 H9Z M14 20 V14 Q14 6 22 6 Q30 6 30 14 V20 M22 27 V31" /></svg>
+)

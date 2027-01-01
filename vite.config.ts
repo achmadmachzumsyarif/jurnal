@@ -35,6 +35,10 @@ export default defineConfig({
   plugins: [react(), serviceWorker()],
   test: {
     include: ['tests/**/*.test.ts'],
-    env: { TZ: 'Asia/Jakarta' },
+    // Semua tes dijalankan dua kali: tanpa kunci, dan dengan isi terenkripsi.
+    projects: [
+      { extends: true, test: { name: 'biasa', env: { TZ: 'Asia/Jakarta' } } },
+      { extends: true, test: { name: 'terkunci', env: { TZ: 'Asia/Jakarta' }, setupFiles: ['tests/dengan-kunci.ts'], exclude: ['tests/vault.test.ts'] } },
+    ],
   },
 })

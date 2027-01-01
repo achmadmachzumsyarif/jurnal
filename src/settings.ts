@@ -51,3 +51,17 @@ export async function loadHours() {
     // Galat penyimpanan ditampilkan oleh halaman yang dibuka; sementara itu pakai jam bawaan.
   }
 }
+
+const FRESH_MS = 60 * 60_000
+
+/**
+ * Syarat sebelum jurnal dienkripsi: cadangan dibuat paling lama satu jam lalu, dan tidak ada yang berubah sesudahnya.
+ * 'empty' jika belum ada isi yang perlu dicadangkan.
+ */
+export async function backupIsFresh(now = new Date()): Promise<boolean | 'empty'> {
+  const [entries, sheets, habits] = [await db.entries.toArray(), await db.sheets.toArray(), await db.habitList.count()]
+  if (!entries.length && !sheets.length && !habits) return 'empty'
+  const last = await getSetting('lastBackupAt')
+  if (!last || now.getTime() - Date.parse(last) > FRESH_MS) return false
+  return [...entries, ...sheets].every((x) => Date.parse(x.updatedAt) <= Date.parse(last))
+}
