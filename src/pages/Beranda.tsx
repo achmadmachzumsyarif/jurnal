@@ -1,0 +1,75 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { dateParts, formatDay } from '../date'
+import { preview, recentEntries } from '../entries'
+import { BookArt, PenIcon } from '../icons'
+import { Nav } from '../Nav'
+import { go, writeNew } from '../router'
+import { useToday } from '../useToday'
+
+const PAGE = 50
+
+export function Beranda() {
+  const today = useToday()
+  const [limit, setLimit] = useState(PAGE)
+  // Ambil satu lebih banyak untuk tahu apakah masih ada sisanya.
+  const found = useLiveQuery(() => recentEntries(limit + 1), [limit])
+  const entries = found?.slice(0, limit)
+  const write = () => writeNew(today)
+
+  return (
+    <>
+      <main className="page with-nav">
+        <h1 className="inset">{formatDay(today)}</h1>
+        {entries?.length === 0 && (
+          <section className="glass empty">
+            <BookArt />
+            <h2>Mulai dari satu kalimat</h2>
+            <p>Judul boleh kosong. Semua tersimpan otomatis di HP ini.</p>
+            <button type="button" className="primary" onClick={write}>Tulis catatan pertama</button>
+          </section>
+        )}
+        {!!entries?.length && (
+          <>
+            <button type="button" className="glass write" onClick={write}>
+              <span>Tulis tentang<br />hari ini</span>
+              <span className="write-icon"><PenIcon size={24} /></span>
+            </button>
+            <section className="glass list" aria-label="Catatan terbaru">
+              {entries.map((e, i) => {
+                const prev = entries[i - 1]
+                const d = dateParts(e.entryDate)
+                const month = e.entryDate.slice(0, 7)
+                const newMonth = month !== (prev ? prev.entryDate.slice(0, 7) : today.slice(0, 7))
+                const newDate = prev?.entryDate !== e.entryDate
+                const p = preview(e)
+                return (
+                  <div key={e.id} className="list-item">
+                    {newMonth && <h2 className="month">{d.month} {d.year}</h2>}
+                    <button type="button" className="row" onClick={() => go(`/hari/${e.entryDate}`)}>
+                      <span className={newDate ? 'row-date' : 'row-date sr-only'}>
+                        <span className="row-n">{d.n}</span>
+                        <span>{d.dayShort}</span>
+                      </span>
+                      {!newDate && <span className="row-date" />}
+                      <span className="row-text">
+                        <span className="row-title">{p.title}</span>
+                        {p.text && <span className="row-body">{p.text}</span>}
+                      </span>
+                    </button>
+                  </div>
+                )
+              })}
+            </section>
+            {found!.length > limit && (
+              <button type="button" className="text-button center" onClick={() => setLimit(limit + PAGE)}>
+                Tampilkan lebih banyak
+              </button>
+            )}
+          </>
+        )}
+      </main>
+      <Nav active="beranda" />
+    </>
+  )
+}

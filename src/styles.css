@@ -1,0 +1,133 @@
+:root {
+  --base: #1b1431;
+  --text: #ffffff;
+  --soft: #eae4f4;
+  --accent: #ffddec;
+  --warm: #ffc58f;
+  --ink: #2a1b45;
+  --line: rgba(255, 255, 255, 0.2);
+  --edge: rgba(255, 255, 255, 0.24);
+  --glass: rgba(255, 255, 255, 0.11);
+  --glass-dark: rgba(30, 20, 52, 0.62);
+  --glass-blur: blur(22px) saturate(140%);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 16px 32px rgba(12, 6, 28, 0.28);
+  color-scheme: dark;
+}
+
+/* Tanpa blur atau saat transparansi dikurangi: panel padat. */
+@supports not (backdrop-filter: blur(1px)) {
+  :root { --glass: #3a2d59; --glass-dark: #3a2d59; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: #3a2d59; --glass-dark: #3a2d59; --glass-blur: none; }
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body {
+  background:
+    radial-gradient(75% 40% at 100% 10%, #7a3361 0%, rgba(122, 51, 97, 0) 100%),
+    radial-gradient(80% 42% at 0% 46%, #523b98 0%, rgba(82, 59, 152, 0) 100%),
+    radial-gradient(80% 38% at 100% 86%, #7d4436 0%, rgba(125, 68, 54, 0) 100%),
+    var(--base);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans Variable', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+#root { position: relative; height: 100%; }
+
+h1, h2, p { margin: 0; overflow-wrap: anywhere; }
+h1 { font-size: 30px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; }
+button, input, textarea { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: transparent; cursor: pointer; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.inset { margin: 0 4px; }
+.soft { font-size: 15px; line-height: 22px; color: var(--soft); }
+
+.page {
+  height: 100%; padding: 24px 16px; overflow: hidden auto; scrollbar-width: none;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.page > * { flex: none; }
+.page.with-nav { padding-bottom: 104px; }
+.page.with-action { padding-top: 20px; padding-bottom: 96px; }
+.page-head { display: flex; align-items: center; gap: 12px; }
+.page-head h1 { font-size: 24px; line-height: 32px; }
+
+.glass {
+  border: 1px solid var(--edge); border-radius: 28px; background: var(--glass);
+  backdrop-filter: var(--glass-blur); box-shadow: var(--shadow);
+}
+
+.primary { width: 100%; height: 52px; border-radius: 26px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 700; }
+.text-button { min-height: 44px; padding: 0 12px; color: var(--accent); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.center { align-self: center; }
+.icon-button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+.accent { color: var(--accent); }
+.round-button {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+  border: 1px solid var(--edge); border-radius: 50%; background: var(--glass);
+}
+
+/* Beranda */
+.write { height: 96px; padding: 20px; display: flex; justify-content: space-between; align-items: center; text-align: left; font-size: 20px; line-height: 28px; font-weight: 500; }
+.write-icon { width: 52px; height: 52px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; }
+.list { padding: 4px 16px; }
+.list-item + .list-item { border-top: 1px solid var(--line); }
+.month { padding-top: 14px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--soft); }
+.row { width: 100%; min-height: 64px; padding: 14px 0; display: flex; gap: 14px; align-items: center; text-align: left; }
+.row-date { flex: none; width: 38px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--soft); }
+.row-n { font-size: 24px; line-height: 28px; font-weight: 600; color: var(--text); }
+.row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.row-title, .row-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.row-title { font-size: 16px; line-height: 22px; font-weight: 600; }
+.row-body { font-size: 14px; line-height: 20px; color: var(--soft); }
+
+.empty { flex: 1 0 auto !important; padding: 28px 22px 22px; border-radius: 30px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
+.empty .book { margin: auto 0; color: var(--warm); }
+.empty h1, .empty h2 { font-size: 26px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em; }
+.empty p { margin-bottom: 10px; font-size: 16px; line-height: 25px; }
+
+/* Hari */
+.entry { padding: 8px 0 14px; }
+.entry-head { display: flex; align-items: center; }
+.entry-head > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.entry h2 { font-size: 18px; line-height: 26px; font-weight: 600; }
+.meta { font-size: 13px; color: var(--soft); }
+.entry-body { font-size: 16px; line-height: 25px; white-space: pre-wrap; }
+
+/* Pengaturan dan Sampah */
+.setting { width: 100%; height: 56px; display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 600; }
+.trashed { padding: 14px 0 8px; }
+.trashed h2 { font-size: 17px; line-height: 24px; font-weight: 600; }
+.trashed-foot { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--soft); }
+.trashed-foot .text-button { margin-right: -12px; }
+
+/* Editor */
+.editor { height: 100%; display: flex; flex-direction: column; }
+.editor header { flex: none; padding: 12px 12px 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.status { font-size: 14px; line-height: 18px; text-align: center; color: var(--soft); }
+.editor-panel { flex: 1; min-height: 0; margin: 0 12px 12px; padding: 8px 18px 12px; display: flex; flex-direction: column; gap: 6px; }
+.date-field { position: relative; align-self: flex-start; height: 44px; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--accent); border-radius: 8px; }
+.date-field input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.date-field:focus-within:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
+.title-input, .body-input { width: 100%; padding: 0; border: 0; outline: 0; background: transparent; }
+.title-input { height: 44px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.title-input::placeholder { color: var(--soft); opacity: 1; }
+.body-input { flex: 1; min-height: 0; resize: none; font-size: 17px; line-height: 29px; scrollbar-width: none; }
+
+/* Navigasi dan pesan */
+.nav {
+  position: absolute; left: 12px; right: 12px; bottom: 14px; height: 68px; padding: 0 6px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center;
+  border: 1px solid var(--edge); border-radius: 34px; background: var(--glass-dark);
+  backdrop-filter: blur(20px) saturate(140%); box-shadow: var(--shadow);
+}
+.nav button { height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border-radius: 28px; color: var(--soft); font-size: 11px; font-weight: 600; }
+.nav [aria-current] { background: rgba(255, 255, 255, 0.2); color: #fff; }
+.bottom { position: absolute; left: 20px; right: 20px; bottom: 20px; }
+.bottom.raised { bottom: 94px; }
+.toast { min-height: 52px; padding: 4px 8px 4px 20px; border-radius: 26px; background: var(--warm); color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; }
+.toast button { height: 44px; padding: 0 12px; font-weight: 700; text-decoration: underline; white-space: nowrap; }
