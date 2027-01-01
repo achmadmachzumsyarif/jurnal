@@ -18,6 +18,9 @@ export const ChevronRight = () => (
 export const HomeIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" strokeWidth="1.8" {...line}><path d="M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4Z" /></svg>
 )
+export const CalendarIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" strokeWidth="1.8" {...line}><path d="M4 6 H20 V20 H4Z M4 10.5 H20 M8.5 3.5 V7 M15.5 3.5 V7" /></svg>
+)
 export const SettingsIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" strokeWidth="1.8" {...line}>
     <path d="M4 8 H10 M15 8 H20 M4 16 H8 M13 16 H20" /><circle cx="12.5" cy="8" r="2.5" /><circle cx="10.5" cy="16" r="2.5" />

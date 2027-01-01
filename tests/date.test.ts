@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatFullDate, formatTime, isDate, journalDate } from '../src/date'
+import { addMonths, formatFullDate, formatTime, isDate, journalDate, monthGrid } from '../src/date'
 
 const at = (y: number, m: number, d: number, h: number, min = 0, s = 0) => new Date(y, m - 1, d, h, min, s)
 
@@ -28,4 +28,16 @@ it('format Indonesia dan jam sebenarnya', () => {
 it('menolak tanggal yang tidak ada', () => {
   expect(isDate('2027-02-28')).toBe(true)
   for (const bad of ['2027-02-30', '2027-13-01', '', 'abc', null, undefined]) expect(isDate(bad)).toBe(false)
+})
+
+it('menyusun kotak bulan mulai hari Minggu', () => {
+  const jan = monthGrid('2027-01') // 1 Januari 2027 hari Jumat
+  expect(jan.slice(0, 6)).toEqual([null, null, null, null, null, '2027-01-01'])
+  expect(jan.at(-1)).toBe('2027-01-31')
+  expect(monthGrid('2028-02').filter(Boolean)).toHaveLength(29)
+})
+
+it('menggeser bulan melewati pergantian tahun', () => {
+  expect(addMonths('2027-01', -1)).toBe('2026-12')
+  expect(addMonths('2026-12', 1)).toBe('2027-01')
 })

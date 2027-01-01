@@ -4,6 +4,7 @@ import { purgeTrash } from './entries'
 import { Beranda } from './pages/Beranda'
 import { Editor } from './pages/Editor'
 import { Hari } from './pages/Hari'
+import { Kalender } from './pages/Kalender'
 import { Pengaturan } from './pages/Pengaturan'
 import { Sampah } from './pages/Sampah'
 import { usePath } from './router'
@@ -14,6 +15,7 @@ function Page({ path }: { path: string }) {
   const [, name, arg] = url.pathname.split('/')
   if (name === 'tulis' && arg) return <Editor key={arg} id={arg} date={url.searchParams.get('tanggal')} />
   if (name === 'hari' && isDate(arg)) return <Hari key={arg} date={arg} />
+  if (name === 'kalender') return <Kalender month={url.searchParams.get('bulan')} />
   if (name === 'pengaturan') return <Pengaturan />
   if (name === 'sampah') return <Sampah />
   return <Beranda />
@@ -66,7 +68,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <Page path={path} />
-      <ToastBar raised={path === '/' || path === '/pengaturan'} />
+      <ToastBar raised={path === '/' || path === '/pengaturan' || path.startsWith('/kalender')} />
     </ErrorBoundary>
   )
 }

@@ -52,3 +52,22 @@ export function formatTime(iso: string) {
   const d = new Date(iso)
   return `${pad(d.getHours())}.${pad(d.getMinutes())}`
 }
+
+export const WEEKDAYS = DAYS.map((d) => d.slice(0, 3))
+
+/** Geser bulan YYYY-MM sebanyak `n` bulan. */
+export function addMonths(month: string, n: number) {
+  const [y, m] = month.split('-').map(Number)
+  const d = new Date(y, m - 1 + n, 1)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
+}
+
+/** Semua tanggal dalam satu bulan, diawali kotak kosong (null) sampai hari pertamanya. Minggu di kiri. */
+export function monthGrid(month: string): (string | null)[] {
+  const [y, m] = month.split('-').map(Number)
+  const total = new Date(y, m, 0).getDate()
+  return [
+    ...Array<null>(new Date(y, m - 1, 1).getDay()).fill(null),
+    ...Array.from({ length: total }, (_, i) => `${month}-${pad(i + 1)}`),
+  ]
+}

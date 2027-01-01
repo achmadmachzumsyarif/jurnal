@@ -82,3 +82,13 @@ export function preview(e: Pick<Entry, 'title' | 'body'>) {
   const [first, ...rest] = body.split('\n')
   return { title: first.trim(), text: rest.join('\n').trim() }
 }
+
+/** Tanggal dalam bulan YYYY-MM yang punya catatan aktif. */
+export async function datesWithEntries(month: string) {
+  const found = await db.entries
+    .where('[entryDate+createdAt]')
+    .between([`${month}-01`, Dexie.minKey], [`${month}-31`, Dexie.maxKey])
+    .filter((e) => !e.deletedAt)
+    .toArray()
+  return new Set(found.map((e) => e.entryDate))
+}
