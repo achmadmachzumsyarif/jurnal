@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { formatFullDate } from '../date'
 import { db } from '../db'
 import { allActive } from '../entries'
@@ -8,11 +8,9 @@ import { SearchIcon } from '../icons'
 import { Nav } from '../Nav'
 import { firstPhotos } from '../photos'
 import { go } from '../router'
-import { buildIndex, excerpt, lastSearch, rememberSearch, search } from '../search'
+import { buildIndex, excerpt, lastSearch, rememberSearch, RESULTS, search } from '../search'
 import { HAPPY_FROM } from '../sheets'
 import { tagCounts } from '../tags'
-
-const PAGE = 30
 
 
 export function Cari() {
@@ -21,9 +19,13 @@ export function Cari() {
   const [tag, setTag] = useState(last.tag)
   const [photo, setPhoto] = useState(last.photo)
   const [happy, setHappy] = useState(last.happy)
-  const [limit, setLimit] = useState(PAGE)
-  useEffect(() => rememberSearch({ query, tag, photo, happy }), [query, tag, photo, happy])
-  useEffect(() => setLimit(PAGE), [query, tag, photo, happy])
+  const [limit, setLimit] = useState(last.limit)
+  useEffect(() => rememberSearch({ query, tag, photo, happy, limit }), [query, tag, photo, happy, limit])
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) first.current = false
+    else setLimit(RESULTS)
+  }, [query, tag, photo, happy])
 
   const entries = useLiveQuery(allActive)
   // uniqueKeys membaca indeks saja, tanpa memuat satu foto pun.
@@ -82,7 +84,7 @@ export function Cari() {
           </section>
         )}
         {results.length > limit && (
-          <button type="button" className="text-button center" onClick={() => setLimit(limit + PAGE)}>Tampilkan lebih banyak</button>
+          <button type="button" className="text-button center" onClick={() => setLimit(limit + RESULTS)}>Tampilkan lebih banyak</button>
         )}
       </main>
       <Nav active="cari" />

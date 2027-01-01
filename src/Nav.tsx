@@ -1,5 +1,5 @@
 import { CalendarIcon, HomeIcon, SheetIcon, SearchIcon, SettingsIcon } from './icons'
-import { go } from './router'
+import { goTab } from './router'
 
 const items = [
   { id: 'beranda', path: '/', label: 'Beranda', Icon: HomeIcon },
@@ -17,7 +17,7 @@ export function Nav({ active }: { active: string }) {
           key={id}
           type="button"
           aria-current={id === active ? 'page' : undefined}
-          onClick={() => id !== active && go(path)}
+          onClick={() => id !== active && goTab(path)}
         >
           <Icon />
           <span>{label}</span>

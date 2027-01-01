@@ -12,6 +12,8 @@
   --glass-sheet: rgba(30, 20, 52, 0.66);
   --glass-blur: blur(22px) saturate(140%);
   --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 16px 32px rgba(12, 6, 28, 0.28);
+  /* Garis gestur Android */
+  --safe: env(safe-area-inset-bottom, 0px);
   color-scheme: dark;
 }
 
@@ -36,6 +38,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 #root { position: relative; height: 100%; }
+.away #root, .away dialog { opacity: 0; }
+h1:focus { outline: 0; }
 
 h1, h2, p { margin: 0; overflow-wrap: anywhere; }
 h1 { font-size: 30px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; }
@@ -52,7 +56,7 @@ button { padding: 0; border: 0; background: transparent; cursor: pointer; }
   display: flex; flex-direction: column; gap: 16px;
 }
 .page > * { flex: none; }
-.page.with-nav { padding-bottom: 104px; }
+.page.with-nav { padding-bottom: calc(104px + var(--safe)); }
 .page.with-action { padding-top: 20px; padding-bottom: 96px; }
 .page-head { display: flex; align-items: center; gap: 12px; }
 .page-head h1 { font-size: 26px; line-height: 34px; }
@@ -96,7 +100,7 @@ button:disabled { opacity: 0.6; }
 .empty p { margin-bottom: 10px; font-size: 16px; line-height: 25px; }
 
 /* Kalender */
-.calendar-page { padding: 16px 12px 104px; gap: 14px; }
+.page.calendar-page { padding: 16px 12px calc(104px + var(--safe)); gap: 14px; }
 .calendar-page .primary { position: relative; z-index: 1; }
 .calendar { padding: 18px 10px 12px; border-radius: 30px; display: flex; flex-direction: column; gap: 14px; touch-action: pan-y; user-select: none; }
 .calendar header { padding: 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -108,7 +112,7 @@ button:disabled { opacity: 0.6; }
 .month-field h1 { font-size: clamp(30px, 9.7vw, 38px); line-height: 44px; font-weight: 500; white-space: nowrap; }
 .month-field h1 span { margin-left: 4px; font-size: 15px; letter-spacing: 0; color: var(--soft); }
 .month-field input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.month-field:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
+.month-field:has(:focus-visible:not(h1)) { outline: 3px solid #fff; outline-offset: 2px; }
 .weekdays, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .weekdays { font-size: 12px; font-weight: 500; text-align: center; color: var(--soft); }
 .day { position: relative; height: 82px; padding-bottom: 12px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.07); font-size: 17px; font-weight: 500; }
@@ -116,7 +120,7 @@ button:disabled { opacity: 0.6; }
 .day.filled::after { content: ''; position: absolute; top: 52px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--warm); }
 .day.photo { padding: 0; overflow: hidden; font-size: 15px; font-weight: 700; }
 .day.photo img { position: absolute; inset: 0; }
-.day.photo::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(27, 16, 48, 0.72) 0, rgba(27, 16, 48, 0.5) 26px, rgba(27, 16, 48, 0) 46px); }
+.day.photo::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(27, 16, 48, 0.72) 0, rgba(27, 16, 48, 0.62) 26px, rgba(27, 16, 48, 0) 46px); }
 .day.photo span { position: absolute; z-index: 2; left: 7px; top: 5px; }
 .day small { position: absolute; z-index: 2; right: 4px; bottom: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: rgba(30, 20, 52, 0.86); font-size: 12px; line-height: 20px; text-align: center; }
 .day[aria-current] { box-shadow: 0 0 0 3px #fff; }
@@ -137,7 +141,7 @@ button:disabled { opacity: 0.6; }
 .strip img, .day.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .entry-tags { margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--soft); }
 .day-sheet {
-  position: absolute; inset: 84px 0 0; padding: 24px 20px 92px; overflow: hidden auto; scrollbar-width: none;
+  position: absolute; inset: 84px 0 0; padding: 24px 20px calc(92px + var(--safe)); overflow: hidden auto; scrollbar-width: none;
   border: 1px solid var(--edge); border-radius: 30px 30px 0 0; background: var(--glass-sheet);
   backdrop-filter: blur(26px) saturate(140%); box-shadow: var(--shadow);
 }
@@ -201,7 +205,7 @@ button:disabled { opacity: 0.6; }
 .add-photo { position: relative; border: 1.5px dashed rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.07); color: var(--accent); display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; font-size: 13px; line-height: 18px; font-weight: 600; }
 .add-photo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .add-photo:has(:focus-visible) { outline: 3px solid #fff; outline-offset: -4px; }
-.tags { flex: none; margin: 0 12px 14px; padding: 8px 18px; }
+.tags { flex: none; margin: 0 12px calc(14px + var(--safe)); padding: 8px 18px; }
 .strip { display: flex; gap: 8px; align-items: center; overflow: auto hidden; scrollbar-width: none; }
 .tag { flex: none; height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(255, 255, 255, 0.18); display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; }
 .tag svg { width: 12px; height: 12px; }
@@ -214,8 +218,6 @@ button:disabled { opacity: 0.6; }
   .editor-photos > * { width: 64px; height: 44px; }
   .add-photo { width: 92px; flex-direction: row; }
   .tags:not(:focus-within) { display: none; }
-  .sheet-page { padding-bottom: 12px; }
-  .sheet-page + .nav { display: none; }
 }
 
 /* Foto satu layar */
@@ -240,7 +242,7 @@ button:disabled { opacity: 0.6; }
 .day-sheet-link .text-button { margin-right: -12px; font-size: 14px; }
 
 /* Lembar */
-.sheet-page { height: 100%; padding: 14px 12px 92px; display: flex; flex-direction: column; gap: 9px; }
+.sheet-page { height: 100%; padding: 14px 12px calc(92px + var(--safe)); display: flex; flex-direction: column; gap: 9px; }
 .sheet-page > header { flex: none; height: 48px; padding: 0 4px 0 8px; display: flex; align-items: center; justify-content: space-between; }
 .sheet-page > header h1 { white-space: nowrap; }
 .sheet-page > header h1 span { margin-left: 2px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--soft); }
@@ -371,14 +373,31 @@ button:disabled { opacity: 0.6; }
 
 /* Navigasi dan pesan */
 .nav {
-  position: absolute; left: 12px; right: 12px; bottom: 14px; height: 68px; padding: 0 6px;
+  position: absolute; left: 12px; right: 12px; bottom: calc(14px + var(--safe)); height: 68px; padding: 0 6px;
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center;
   border: 1px solid var(--edge); border-radius: 34px; background: var(--glass-dark);
   backdrop-filter: blur(20px) saturate(140%); box-shadow: var(--shadow);
 }
 .nav button { height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border-radius: 28px; color: var(--soft); font-size: 11px; font-weight: 600; }
 .nav [aria-current] { background: rgba(255, 255, 255, 0.2); color: #fff; }
-.bottom { position: absolute; left: 20px; right: 20px; bottom: 20px; }
-.bottom.raised { bottom: 94px; }
+.bottom { position: absolute; left: 20px; right: 20px; bottom: calc(20px + var(--safe)); }
+.bottom.raised { bottom: calc(94px + var(--safe)); }
 .toast { min-height: 52px; padding: 4px 8px 4px 20px; border-radius: 26px; background: var(--warm); color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; }
 .toast button { height: 44px; padding: 0 12px; font-weight: 700; text-decoration: underline; white-space: nowrap; }
+
+/* Papan ketik terbuka: navigasi menyingkir supaya isian tidak tertutup. */
+@media (max-height: 560px) {
+  .nav { display: none; }
+  .sheet-page { padding-bottom: 12px; }
+  .page.with-nav, .page.calendar-page { padding-bottom: 24px; }
+  .bottom.raised { bottom: 20px; }
+}
+
+/* Layar 360 px: tepi lebih tipis supaya tujuh kolom tetap selebar 44 px. */
+@media (max-width: 379px) {
+  .page.calendar-page { padding-left: 8px; padding-right: 8px; }
+  .calendar { padding-left: 5px; padding-right: 5px; }
+  .weekdays, .days { gap: 3px; }
+  .recap > section { padding-left: 8px; padding-right: 8px; }
+  .recap > section > :not(.bars) { margin-left: 8px; margin-right: 8px; }
+}

@@ -34,7 +34,7 @@ export function Lembar({ date: wantedDate, part: wantedPart }: { date: string | 
 
   return (
     <>
-      <div className="sheet-page">
+      <main className="sheet-page">
         <header>
           <h1>{day} <span>{n} {month}</span></h1>
           <div>
@@ -47,7 +47,7 @@ export function Lembar({ date: wantedDate, part: wantedPart }: { date: string | 
           <button type="button" aria-pressed={part === 'malam'} onClick={() => show(date, 'malam')}>Malam</button>
         </div>
         {part && <Panel key={date} date={date} today={today} part={part} />}
-      </div>
+      </main>
       <Nav active="lembar" />
     </>
   )
@@ -65,11 +65,11 @@ function Panel({ date, today, part }: { date: string; today: string; part: Part 
     })
 
   return (
-    <main className="glass sheet-panel">
+    <section className="glass sheet-panel" aria-label={part === 'pagi' ? 'Lembar pagi' : 'Lembar malam'}>
       {sheet && (part === 'pagi'
         ? <Pagi sheet={sheet} save={save} dialog={dialog} setDialog={setDialog} />
         : <Malam sheet={sheet} save={save} dialog={dialog} setDialog={setDialog} today={today} />)}
-    </main>
+    </section>
   )
 }
 

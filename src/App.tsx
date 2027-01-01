@@ -80,6 +80,15 @@ export function App() {
 function Opened() {
   const path = usePath()
 
+  // Setelah pindah halaman, pembaca layar mulai dari judulnya, bukan dari tempat yang sudah hilang.
+  const pathname = path.split('?')[0]
+  useEffect(() => {
+    if (document.activeElement && document.activeElement !== document.body) return
+    const title = document.querySelector<HTMLElement>('h1')
+    title?.setAttribute('tabindex', '-1')
+    title?.focus({ preventScroll: true })
+  }, [pathname])
+
   useEffect(() => {
     const purge = () => {
       if (document.visibilityState === 'visible') purgeTrash().catch(() => showToast({ text: 'Sampah gagal dibersihkan' }))

@@ -47,7 +47,11 @@ export async function startLock() {
     if (!expired()) lastActive = Date.now()
   }
   for (const type of ['pointerdown', 'pointermove', 'keydown', 'input', 'scroll']) window.addEventListener(type, touch, { capture: true, passive: true })
-  const check = () => void (expired() && lock())
+  const check = () => {
+    if (expired()) void lock()
+    // Saat ditinggalkan, isi disembunyikan agar tidak sempat terlihat sebelum terkunci.
+    document.documentElement.classList.toggle('away', status === 'open' && document.visibilityState === 'hidden')
+  }
   setInterval(check, CHECK_MS)
   document.addEventListener('visibilitychange', check)
   window.addEventListener('pageshow', check)

@@ -112,6 +112,7 @@ function Form({ draft }: { draft: Draft }) {
 
   return (
     <div className="editor">
+      <h1 className="sr-only">Tulis catatan</h1>
       <header>
         <button type="button" className="icon-button" aria-label="Kembali" onClick={() => back()}><BackIcon /></button>
         <span className="status" role="status">{adding ? 'Menambah foto…' : draft.emptied ? 'Kosong: masuk Sampah saat ditutup' : status}</span>

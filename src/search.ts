@@ -37,7 +37,9 @@ export function excerpt(entry: Entry, query: string) {
   return { title, text: `…${text.slice(from)}` }
 }
 
-const EMPTY = { query: '', tag: null as string | null, photo: false, happy: false }
+/** Jumlah hasil per layar. */
+export const RESULTS = 30
+const EMPTY = { query: '', tag: null as string | null, photo: false, happy: false, limit: RESULTS }
 let last = EMPTY
 /** Diingat selama aplikasi terbuka, supaya hasilnya masih ada setelah membuka sebuah catatan. */
 export const lastSearch = () => last

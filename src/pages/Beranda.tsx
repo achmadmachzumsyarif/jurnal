@@ -13,10 +13,12 @@ import { eveningFilled, morningFilled } from '../sheets'
 import { useToday } from '../useToday'
 
 const PAGE = 50
+/** Diingat selama aplikasi terbuka, supaya kembali dari catatan menemukan daftar yang sama panjang. */
+let lastLimit = PAGE
 
 export function Beranda() {
   const today = useToday()
-  const [limit, setLimit] = useState(PAGE)
+  const [limit, setLimit] = useState(lastLimit)
   // Ambil satu lebih banyak untuk tahu apakah masih ada sisanya.
   const found = useLiveQuery(() => recentEntries(limit + 1), [limit])
   const entries = found?.slice(0, limit)
@@ -95,7 +97,7 @@ export function Beranda() {
               })}
             </section>
             {found!.length > limit && (
-              <button type="button" className="text-button center" onClick={() => setLimit(limit + PAGE)}>
+              <button type="button" className="text-button center" onClick={() => setLimit((lastLimit = limit + PAGE))}>
                 Tampilkan lebih banyak
               </button>
             )}
