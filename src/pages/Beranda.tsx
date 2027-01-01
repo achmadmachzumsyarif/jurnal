@@ -2,8 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { dateParts, formatDay } from '../date'
 import { preview, recentEntries } from '../entries'
+import { idsOf, RowContent } from '../EntryList'
 import { BookArt, CloseIcon, PenIcon } from '../icons'
 import { Nav } from '../Nav'
+import { firstPhotos } from '../photos'
 import { go, writeNew } from '../router'
 import { backupReminder, setSetting } from '../settings'
 import { useToday } from '../useToday'
@@ -16,6 +18,7 @@ export function Beranda() {
   // Ambil satu lebih banyak untuk tahu apakah masih ada sisanya.
   const found = useLiveQuery(() => recentEntries(limit + 1), [limit])
   const entries = found?.slice(0, limit)
+  const photos = useLiveQuery(() => firstPhotos(idsOf(entries)), [idsOf(entries).join()])
   const reminder = useLiveQuery(() => backupReminder())
   const write = () => writeNew(today)
 
@@ -27,7 +30,7 @@ export function Beranda() {
           <section className="glass empty">
             <BookArt />
             <h2>Mulai dari satu kalimat</h2>
-            <p>Judul boleh kosong. Semua tersimpan otomatis di HP ini.</p>
+            <p>Judul, tag, dan foto bisa menyusul. Semua tersimpan otomatis di HP ini.</p>
             <button type="button" className="primary" onClick={write}>Tulis catatan pertama</button>
             <button type="button" className="secondary" onClick={() => go('/pulihkan')}>Pulihkan dari cadangan</button>
           </section>
@@ -62,10 +65,7 @@ export function Beranda() {
                         <span>{d.dayShort}</span>
                       </span>
                       {!newDate && <span className="row-date" />}
-                      <span className="row-text">
-                        <span className="row-title">{p.title}</span>
-                        {p.text && <span className="row-body">{p.text}</span>}
-                      </span>
+                      <RowContent {...p} photo={photos?.get(e.id)} />
                     </button>
                   </div>
                 )

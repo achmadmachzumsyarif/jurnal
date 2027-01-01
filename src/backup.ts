@@ -1,22 +1,26 @@
 import { isDate } from './date'
-import { db, type Entry } from './db'
+import { db, type DayCover, type Entry, type Photo } from './db'
 
 /*
- * Format file cadangan, versi 1 (semua angka big-endian):
+ * Format file cadangan (semua angka big-endian):
  *
  *   kepala  "JURNALBK" (8) | versi (1) | iterasi PBKDF2 (4) | salt (16)
  *   bagian  panjang (4) | iv (12) | isi terenkripsi AES-GCM         diulang
- *   ekor    SHA-256 dari semua byte sebelumnya (32)
+ *   ekor    SHA-256 (32)
  *
- * Bagian pertama berisi JSON. Bagian berikutnya berkas biner (foto, mulai Tahap 3).
+ * Bagian pertama berisi JSON. Bagian berikutnya berkas foto: foto lalu thumbnail, bergantian.
  * Kepala, nomor urut, dan tanda "bagian terakhir" ikut diautentikasi, sehingga bagian
  * yang hilang atau tertukar pasti ketahuan. SHA-256 di ekor membedakan file rusak dari
  * kata sandi salah; kerahasiaan dan keaslian tetap dijamin AES-GCM.
+ *
+ * Versi 1 (Tahap 2): tanpa foto, ekor = SHA-256 semua byte sebelumnya.
+ * Versi 2 (Tahap 3): ekor = SHA-256 dari gabungan SHA-256 kepala dan setiap bagian,
+ * sehingga file besar bisa diolah sebagian demi sebagian.
  */
 type Bytes = Uint8Array<ArrayBuffer>
 
 const MAGIC = new TextEncoder().encode('JURNALBK')
-const VERSION = 1
+const VERSION = 2
 const ITERATIONS = 600_000
 const MAX_ITERATIONS = 10_000_000
 const SALT = 16
@@ -35,6 +39,8 @@ export class BackupError extends Error {
 export interface BackupData {
   createdAt: string
   entries: Entry[]
+  photos: Photo[]
+  covers: DayCover[]
 }
 
 async function deriveKey(password: string, salt: Bytes, iterations: number) {
@@ -69,62 +75,96 @@ function u32(n: number) {
 const aad = (header: Bytes, index: number, last: boolean) => concat([header, u32(index), new Uint8Array([last ? 1 : 0])])
 const sha256 = async (data: Bytes) => new Uint8Array(await crypto.subtle.digest('SHA-256', data))
 
+const read = async (file: Blob, from: number, to?: number) => new Uint8Array(await file.slice(from, to).arrayBuffer())
+
 /** Enkripsi bagian-bagian menjadi satu file. */
-export async function seal(parts: Bytes[], password: string, iterations = ITERATIONS): Promise<Bytes> {
+export async function seal(parts: Blob[], password: string, iterations = ITERATIONS): Promise<Blob> {
   const salt = crypto.getRandomValues(new Uint8Array(SALT))
   const header = concat([MAGIC, new Uint8Array([VERSION]), u32(iterations), salt])
   const key = await deriveKey(password, salt, iterations)
-  const out: Uint8Array[] = [header]
+  const out: BlobPart[] = [header]
+  const hashes = [await sha256(header)]
   for (const [i, part] of parts.entries()) {
     const iv = crypto.getRandomValues(new Uint8Array(IV))
     const additionalData = aad(header, i, i === parts.length - 1)
-    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData }, key, part))
-    out.push(u32(sealed.length), iv, sealed)
+    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData }, key, await part.arrayBuffer()))
+    const chunk = concat([u32(sealed.length), iv, sealed])
+    hashes.push(await sha256(chunk))
+    out.push(new Blob([chunk])) // Blob, bukan array, supaya browser boleh menaruhnya di luar memori.
   }
-  const body = concat(out)
-  return concat([body, await sha256(body)])
+  return new Blob([...out, await sha256(concat(hashes))])
+}
+
+/** Batas setiap bagian: [awal, akhir]. */
+async function chunks(file: Blob) {
+  const end = file.size - HASH
+  const list: [number, number][] = []
+  for (let at = HEADER; at < end; ) {
+    if (at + 4 + IV > end) throw new BackupError('damaged')
+    const next = at + 4 + IV + new DataView((await read(file, at, at + 4)).buffer).getUint32(0)
+    if (next > end) throw new BackupError('damaged')
+    list.push([at, next])
+    at = next
+  }
+  if (!list.length) throw new BackupError('damaged')
+  return list
+}
+
+/** SHA-256 yang seharusnya ada di ekor file. */
+export async function expectedHash(file: Blob, version: number) {
+  if (version === 1) return sha256(await read(file, 0, file.size - HASH))
+  const hashes = [await sha256(await read(file, 0, HEADER))]
+  for (const [from, to] of await chunks(file)) hashes.push(await sha256(await read(file, from, to)))
+  return sha256(concat(hashes))
 }
 
 /** Periksa keutuhan file sebelum meminta kata sandi. */
-export async function checkFile(file: Bytes) {
-  if (file.length < MAGIC.length || MAGIC.some((b, i) => file[i] !== b)) throw new BackupError('not-backup')
-  if (file.length < HEADER + HASH) throw new BackupError('damaged')
-  const hash = await sha256(file.slice(0, -HASH))
-  if (hash.some((b, i) => file[file.length - HASH + i] !== b)) throw new BackupError('damaged')
-  if (file[MAGIC.length] > VERSION) throw new BackupError('newer')
+export async function checkFile(file: Blob) {
+  const header = await read(file, 0, HEADER)
+  if (header.length < MAGIC.length || MAGIC.some((b, i) => header[i] !== b)) throw new BackupError('not-backup')
+  if (file.size < HEADER + HASH) throw new BackupError('damaged')
+  const version = header[MAGIC.length]
+  if (version > VERSION) throw new BackupError('newer')
+  if (version < 1) throw new BackupError('damaged')
+  const hash = await expectedHash(file, version)
+  const tail = await read(file, file.size - HASH)
+  if (hash.some((b, i) => tail[i] !== b)) throw new BackupError('damaged')
 }
 
-export async function open(file: Bytes, password: string): Promise<Bytes[]> {
+export async function open(file: Blob, password: string): Promise<Blob[]> {
   await checkFile(file)
-  const view = new DataView(file.buffer, file.byteOffset, file.byteLength)
-  const header = file.slice(0, HEADER)
-  const iterations = view.getUint32(MAGIC.length + 1)
+  const header = await read(file, 0, HEADER)
+  const iterations = new DataView(header.buffer).getUint32(MAGIC.length + 1)
   if (iterations < 1 || iterations > MAX_ITERATIONS) throw new BackupError('damaged')
   const key = await deriveKey(password, header.slice(-SALT), iterations)
-  const end = file.length - HASH
-  const parts: Bytes[] = []
-  for (let at = HEADER; at < end; ) {
-    if (at + 4 + IV > end) throw new BackupError('damaged')
-    const start = at + 4 + IV
-    const next = start + view.getUint32(at)
-    if (next > end) throw new BackupError('damaged')
-    const params = { name: 'AES-GCM', iv: file.slice(at + 4, start), additionalData: aad(header, parts.length, next === end) }
+  const list = await chunks(file)
+  const parts: Blob[] = []
+  for (const [i, [from, to]] of list.entries()) {
+    const chunk = await read(file, from, to)
+    const params = { name: 'AES-GCM', iv: chunk.slice(4, 4 + IV), additionalData: aad(header, i, i === list.length - 1) }
     try {
-      parts.push(new Uint8Array(await crypto.subtle.decrypt(params, key, file.slice(start, next))))
+      parts.push(new Blob([await crypto.subtle.decrypt(params, key, chunk.slice(4 + IV))]))
     } catch {
       // Bagian pertama menguji kata sandi; kegagalan sesudahnya berarti isi file bermasalah.
-      throw new BackupError(parts.length ? 'damaged' : 'password')
+      throw new BackupError(i ? 'damaged' : 'password')
     }
-    at = next
   }
-  if (!parts.length) throw new BackupError('damaged')
   return parts
 }
 
 export async function createBackup(password: string, now = new Date(), iterations?: number) {
-  const entries = await db.entries.toArray()
-  const data: BackupData = { createdAt: now.toISOString(), entries }
-  return seal([new TextEncoder().encode(JSON.stringify(data))], password, iterations)
+  const { entries, photos, covers } = await db.transaction('r', db.entries, db.photos, db.dayCovers, async () => ({
+    entries: await db.entries.toArray(),
+    photos: await db.photos.toArray(),
+    covers: await db.dayCovers.toArray(),
+  }))
+  const data = {
+    createdAt: now.toISOString(),
+    entries,
+    photos: photos.map(({ id, entryId, createdAt }) => ({ id, entryId, createdAt })),
+    covers,
+  }
+  return seal([new Blob([JSON.stringify(data)]), ...photos.flatMap((p) => [p.blob, p.thumb])], password, iterations)
 }
 
 const isTime = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v))
@@ -145,21 +185,38 @@ function toEntry(raw: unknown): Entry {
   return { id, entryDate, title, body, source, tags, createdAt, updatedAt, deletedAt }
 }
 
-export async function readBackup(file: Bytes, password: string): Promise<BackupData> {
-  const [json] = await open(file, password)
-  let data: BackupData
+const isList = (v: unknown): v is Record<string, unknown>[] => Array.isArray(v) && v.every((x) => x && typeof x === 'object')
+
+export async function readBackup(file: Blob, password: string): Promise<BackupData> {
+  const [json, ...files] = await open(file, password)
+  let data: Record<string, unknown>
   try {
-    data = JSON.parse(new TextDecoder().decode(json))
+    data = JSON.parse(await json.text())
   } catch {
     throw new BackupError('damaged')
   }
-  if (!data || !isTime(data.createdAt) || !Array.isArray(data.entries)) throw new BackupError('damaged')
-  return { createdAt: data.createdAt, entries: data.entries.map(toEntry) }
+  if (!data || !isTime(data.createdAt) || !isList(data.entries)) throw new BackupError('damaged')
+  // Versi 1 tidak punya foto.
+  const { photos = [], covers = [] } = data
+  if (!isList(photos) || !isList(covers) || files.length !== photos.length * 2) throw new BackupError('damaged')
+  return {
+    createdAt: data.createdAt,
+    entries: data.entries.map(toEntry),
+    photos: photos.map(({ id, entryId, createdAt }, i) => {
+      if (typeof id !== 'string' || !id || typeof entryId !== 'string' || !isTime(createdAt)) throw new BackupError('damaged')
+      const jpeg = (b: Blob) => b.slice(0, b.size, 'image/jpeg')
+      return { id, entryId, createdAt, blob: jpeg(files[i * 2]), thumb: jpeg(files[i * 2 + 1]) }
+    }),
+    covers: covers.map(({ entryDate, photoId }) => {
+      if (!isDate(entryDate as string) || typeof photoId !== 'string') throw new BackupError('damaged')
+      return { entryDate: entryDate as string, photoId }
+    }),
+  }
 }
 
 /** Gabungkan dalam satu transaksi: berhasil seluruhnya atau tidak mengubah apa pun. */
 export async function mergeBackup(data: BackupData) {
-  return db.transaction('rw', db.entries, async () => {
+  return db.transaction('rw', db.entries, db.photos, db.dayCovers, async () => {
     const current = await db.entries.bulkGet(data.entries.map((e) => e.id))
     const changed = data.entries.filter((e, i) => {
       const old = current[i]
@@ -167,6 +224,15 @@ export async function mergeBackup(data: BackupData) {
     })
     await db.entries.bulkPut(changed)
     const added = data.entries.filter((_, i) => !current[i]).length
-    return { added, updated: changed.length - added, same: data.entries.length - changed.length }
+
+    // Foto tidak punya Sampah, jadi cadangan satu-satunya jalan kembali: semua yang belum ada ditambahkan.
+    const known = new Set(data.entries.map((e) => e.id))
+    const have = await db.photos.bulkGet(data.photos.map((p) => p.id))
+    const photos = data.photos.filter((p, i) => !have[i] && known.has(p.entryId))
+    await db.photos.bulkAdd(photos)
+    const chosen = await db.dayCovers.bulkGet(data.covers.map((c) => c.entryDate))
+    await db.dayCovers.bulkAdd(data.covers.filter((_, i) => !chosen[i]))
+
+    return { added, updated: changed.length - added, same: data.entries.length - changed.length, photos: photos.length }
   })
 }

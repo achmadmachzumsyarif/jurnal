@@ -2,8 +2,9 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../src/db'
 import { Draft } from '../src/draft'
+import { monthMarks } from '../src/photos'
 import {
-  datesWithEntries, daysLeft, entriesOn, preview, purgeTrash, recentEntries, restoreEntry, saveEntry, trashedEntries, trashEntry,
+  daysLeft, entriesOn, preview, purgeTrash, recentEntries, restoreEntry, saveEntry, trashedEntries, trashEntry,
 } from '../src/entries'
 
 const value = (body: string, entryDate = '2027-01-27', title = '') => ({ entryDate, title, body })
@@ -47,7 +48,7 @@ describe('entries', () => {
     for (const d of ['2027-01-01', '2027-01-31', '2026-12-31', '2027-02-01']) await saveEntry(d, value('x', d))
     await saveEntry('buang', value('x', '2027-01-15'))
     await trashEntry('buang')
-    expect([...(await datesWithEntries('2027-01'))]).toEqual(['2027-01-01', '2027-01-31'])
+    expect([...(await monthMarks('2027-01')).keys()]).toEqual(['2027-01-01', '2027-01-31'])
   })
 
   it('menghapus permanen hanya setelah 30 hari, tanpa menyentuh catatan aktif', async () => {

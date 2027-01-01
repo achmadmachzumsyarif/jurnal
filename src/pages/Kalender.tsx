@@ -1,20 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, type TouchEvent } from 'react'
+import { useRef } from 'react'
 import { addMonths, dateParts, formatDay, isDate, monthGrid, WEEKDAYS } from '../date'
-import { datesWithEntries } from '../entries'
 import { BackIcon, PenIcon } from '../icons'
 import { Nav } from '../Nav'
+import { PhotoImage } from '../PhotoImage'
+import { monthMarks } from '../photos'
 import { go, writeNew } from '../router'
+import { useSwipe } from '../useSwipe'
 import { useToday } from '../useToday'
-
-const SWIPE_PX = 50
 
 /** `month` (YYYY-MM) berasal dari alamat, sehingga tombol kembali membuka bulan yang sama. */
 export function Kalender({ month: wanted }: { month: string | null }) {
   const today = useToday()
   const thisMonth = today.slice(0, 7)
   const month = isDate(`${wanted}-01`) && wanted! <= thisMonth ? wanted! : thisMonth
-  const marks = useLiveQuery(async () => ({ month, dates: await datesWithEntries(month) }), [month])
+  const marks = useLiveQuery(async () => ({ month, dates: await monthMarks(month) }), [month])
   // Hasil bulan sebelumnya tidak boleh dipakai saat bulan baru masih dimuat.
   const dates = marks?.month === month ? marks.dates : null
   const atEnd = month >= thisMonth
@@ -24,31 +24,8 @@ export function Kalender({ month: wanted }: { month: string | null }) {
     if (next !== month && next <= thisMonth) go(`/kalender?bulan=${next}`, { replace: true })
   }
 
-  const start = useRef<{ x: number; y: number } | null>(null)
   const panel = useRef<HTMLElement>(null)
-  useEffect(() => {
-    // Tanpa ini, jentikan cepat dianggap gulir meluncur oleh Chrome dan ketukan berikutnya hilang.
-    // Perlu { passive: false }, yang tidak tersedia lewat onTouchMove milik React.
-    const el = panel.current!
-    const onMove = (e: globalThis.TouchEvent) => {
-      if (!start.current || !e.cancelable) return
-      const dx = Math.abs(e.touches[0].clientX - start.current.x)
-      const dy = Math.abs(e.touches[0].clientY - start.current.y)
-      if (dx > dy) e.preventDefault()
-    }
-    el.addEventListener('touchmove', onMove, { passive: false })
-    return () => el.removeEventListener('touchmove', onMove)
-  }, [])
-  const onTouchStart = (e: TouchEvent) => {
-    start.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
-  }
-  const onTouchEnd = (e: TouchEvent) => {
-    if (!start.current) return
-    const dx = e.changedTouches[0].clientX - start.current.x
-    const dy = e.changedTouches[0].clientY - start.current.y
-    start.current = null
-    if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.5) show(addMonths(month, dx < 0 ? 1 : -1))
-  }
+  useSwipe(panel, (step) => show(addMonths(month, step)))
 
   return (
     <>
@@ -57,9 +34,6 @@ export function Kalender({ month: wanted }: { month: string | null }) {
           ref={panel}
           className="glass calendar"
           aria-label="Kalender bulan"
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-          onTouchCancel={() => (start.current = null)}
         >
           <header>
             <label className="month-field">
@@ -90,17 +64,22 @@ export function Kalender({ month: wanted }: { month: string | null }) {
               if (!date) return <span key={i} />
               const n = Number(date.slice(8))
               if (date > today) return <span key={i} className="day future">{n}</span>
-              const filled = dates?.has(date)
+              const mark = dates?.get(date)
+              const filled = !!mark
+              const cover = mark?.cover
+              const state = cover ? `${mark.count} foto` : filled ? 'ada catatan' : 'tulis catatan'
               return (
                 <button
                   key={i}
                   type="button"
-                  className={filled ? 'day filled' : 'day'}
+                  className={cover ? 'day photo' : filled ? 'day filled' : 'day'}
                   aria-current={date === today ? 'date' : undefined}
-                  aria-label={`${formatDay(date)}, ${filled ? 'ada catatan' : 'tulis catatan'}`}
+                  aria-label={`${formatDay(date)}, ${state}`}
                   onClick={() => dates && (filled ? go(`/hari/${date}`) : writeNew(date))}
                 >
-                  {n}
+                  {cover && <PhotoImage key={cover.id} photo={cover} size="thumb" />}
+                  <span>{n}</span>
+                  {mark && mark.count > 1 && <small>{mark.count}</small>}
                 </button>
               )
             })}

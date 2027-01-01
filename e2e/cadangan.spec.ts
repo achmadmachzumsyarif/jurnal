@@ -133,7 +133,7 @@ test('pesan jelas untuk kata sandi pendek, tidak sama, dan file salah', async ({
   await page.goto('/#/pulihkan')
   await page.getByLabel('File cadangan').setInputFiles({ name: 'foto.txt', mimeType: 'text/plain', buffer: Buffer.from('bukan cadangan') })
   await expect(page.getByRole('alert')).toContainText('bukan file cadangan')
-  await page.getByLabel('File cadangan').setInputFiles({ name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('JURNALBK' + 'x'.repeat(200)) })
+  await page.getByLabel('File cadangan').setInputFiles({ name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('JURNALBK\x02' + 'x'.repeat(200)) })
   await expect(page.getByRole('alert')).toContainText('rusak')
 })
 

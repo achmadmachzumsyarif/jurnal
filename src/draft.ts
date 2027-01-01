@@ -1,3 +1,4 @@
+import { db } from './db'
 import { isBlank, saveEntry, trashEntry, type DraftValue } from './entries'
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -12,6 +13,7 @@ const MAX_WAIT_MS = 5000
 export class Draft {
   value: DraftValue
   status: SaveStatus
+  photoCount = 0
   onStatus: () => void = () => {}
 
   private dirty = false
@@ -25,13 +27,19 @@ export class Draft {
   constructor(readonly id: string, value: DraftValue, stored: boolean) {
     this.value = value
     this.stored = stored
-    this.fullest = stored ? value : null
+    this.fullest = stored && !isBlank(value) ? value : null
     this.status = stored ? 'saved' : 'idle'
   }
 
   /** Catatan yang sudah tersimpan, tetapi isinya sekarang dikosongkan. */
   get emptied() {
-    return this.stored && isBlank(this.value)
+    return this.stored && isBlank(this.value) && !this.photoCount
+  }
+
+  /** Foto pertama ikut membuat catatannya. */
+  markStored() {
+    this.stored = true
+    if (!this.dirty) this.setStatus('saved')
   }
 
   change(patch: Partial<DraftValue>) {
@@ -59,7 +67,15 @@ export class Draft {
     if (!isBlank(this.value)) return 'kept'
     if (!this.stored) return 'nothing'
     try {
-      if (this.fullest) await saveEntry(this.id, { ...this.fullest, entryDate: this.value.entryDate })
+      const kept = await db.transaction('rw', db.entries, db.photos, async () => {
+        if (await db.photos.where('entryId').equals(this.id).count()) return true
+        // Hanya pernah berisi foto, dan fotonya sudah dihapus: tidak ada yang perlu masuk Sampah.
+        if (!this.fullest) await db.entries.delete(this.id)
+        return false
+      })
+      if (kept) return 'kept'
+      if (!this.fullest) return 'nothing'
+      await saveEntry(this.id, { ...this.fullest, entryDate: this.value.entryDate })
       return (await trashEntry(this.id)) ? 'trashed' : 'nothing'
     } catch {
       this.setStatus('error')
@@ -73,8 +89,7 @@ export class Draft {
     const snapshot = this.value
     this.dirty = false
     try {
-      await saveEntry(this.id, snapshot)
-      if (!isBlank(snapshot)) this.stored = true
+      if (await saveEntry(this.id, snapshot)) this.stored = true
       if (!this.dirty) this.setStatus(this.stored ? 'saved' : 'idle')
     } catch {
       this.dirty = true

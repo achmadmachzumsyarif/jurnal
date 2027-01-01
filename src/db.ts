@@ -13,6 +13,23 @@ export interface Entry {
   deletedAt: string | null
 }
 
+export interface Photo {
+  id: string
+  /** Catatan pemilik foto. Tanggal foto mengikuti entryDate catatan ini. */
+  entryId: string
+  /** JPEG, sisi terpanjang 1600 px */
+  blob: Blob
+  /** JPEG persegi 240 px untuk Kalender dan daftar */
+  thumb: Blob
+  createdAt: string
+}
+
+/** Hanya terisi jika pengguna memilih sampul sendiri. */
+export interface DayCover {
+  entryDate: string
+  photoId: string
+}
+
 export interface Setting {
   key: string
   value: unknown
@@ -24,10 +41,18 @@ export const db = new Dexie('jurnal', {
 }) as Dexie & {
   entries: EntityTable<Entry, 'id'>
   settings: EntityTable<Setting, 'key'>
+  photos: EntityTable<Photo, 'id'>
+  dayCovers: EntityTable<DayCover, 'entryDate'>
 }
 
 // Jangan mengubah versi yang sudah dipakai. Tambahkan db.version(2) dan seterusnya.
 db.version(1).stores({
   entries: 'id, [entryDate+createdAt], deletedAt',
   settings: 'key',
+})
+
+// Hanya menambah tabel; catatan yang sudah ada tidak disentuh.
+db.version(2).stores({
+  photos: 'id, entryId',
+  dayCovers: 'entryDate',
 })

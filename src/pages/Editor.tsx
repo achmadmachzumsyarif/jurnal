@@ -1,11 +1,17 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { addPhotos } from '../addPhotos'
 import { formatFullDate, isDate, journalDate } from '../date'
 import { db } from '../db'
 import { Draft } from '../draft'
-import { BackIcon, ChevronDown } from '../icons'
+import { BackIcon, ChevronDown, PlusIcon } from '../icons'
 import { Notice } from '../Notice'
+import { PhotoDialog } from '../PhotoDialog'
+import { PhotoImage } from '../PhotoImage'
+import { photosOf, removePhoto, undoRemovePhoto } from '../photos'
 import { back, closeTo, isFresh, markOpened } from '../router'
-import { closeDraft, takeFailed } from '../toast'
+import { TagEditor } from '../TagEditor'
+import { closeDraft, showToast, takeFailed } from '../toast'
 
 export function Editor({ id, date }: { id: string; date: string | null }) {
   const today = journalDate()
@@ -22,7 +28,7 @@ export function Editor({ id, date }: { id: string; date: string | null }) {
       (e) => {
         if (!alive) return
         if (e?.deletedAt) setDraft('trashed')
-        else if (e) setDraft(new Draft(id, { entryDate: e.entryDate, title: e.title, body: e.body }, true))
+        else if (e) setDraft(new Draft(id, { entryDate: e.entryDate, title: e.title, body: e.body, tags: e.tags }, true))
         // Alamat catatan baru yang dimuat ulang sebelum sempat diisi.
         else setDraft(isDate(date) ? blank() : 'missing')
       },
@@ -44,6 +50,31 @@ function Form({ draft }: { draft: Draft }) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const { entryDate, title, body } = draft.value
   const today = journalDate()
+  const tags = draft.value.tags ?? []
+  const photos = useLiveQuery(() => photosOf([draft.id]), [draft])
+  draft.photoCount = photos?.length ?? draft.photoCount
+  const [adding, setAdding] = useState(0)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const opened = photos?.find((p) => p.id === openId)
+
+  const pick = async (files: File[]) => {
+    setAdding((n) => n + files.length)
+    await addPhotos(draft, files)
+    setAdding((n) => n - files.length)
+  }
+  const remove = async (id: string) => {
+    try {
+      const removed = await removePhoto(id)
+      if (!removed) return
+      const undo = () => undoRemovePhoto(removed).then(
+        () => showToast({ text: 'Foto dikembalikan' }),
+        () => showToast({ text: 'Foto gagal dikembalikan' }),
+      )
+      showToast({ text: 'Foto dihapus', action: { label: 'Urungkan', run: undo } })
+    } catch {
+      showToast({ text: 'Foto gagal dihapus' })
+    }
+  }
 
   // Sebelum layar digambar, masih di dalam ketukan yang sama, agar papan ketik muncul.
   useLayoutEffect(() => {
@@ -82,14 +113,14 @@ function Form({ draft }: { draft: Draft }) {
     <div className="editor">
       <header>
         <button type="button" className="icon-button" aria-label="Kembali" onClick={() => back()}><BackIcon /></button>
-        <span className="status" role="status">{draft.emptied ? 'Kosong: masuk Sampah saat ditutup' : status}</span>
+        <span className="status" role="status">{adding ? 'Menambah foto…' : draft.emptied ? 'Kosong: masuk Sampah saat ditutup' : status}</span>
         {draft.status === 'error' ? (
           <button type="button" className="text-button" onClick={() => void draft.flush()}>Coba lagi</button>
         ) : (
           <button
             type="button"
             className="text-button"
-            onClick={() => (title.trim() || body.trim() ? closeTo(`/hari/${entryDate}`) : back())}
+            onClick={() => (title.trim() || body.trim() || draft.photoCount ? closeTo(`/hari/${entryDate}`) : back())}
           >
             Selesai
           </button>
@@ -138,7 +169,27 @@ function Form({ draft }: { draft: Draft }) {
           value={body}
           onChange={(e) => change({ body: e.target.value })}
         />
+        <div className="strip editor-photos">
+          {photos?.map((p, i) => (
+            <button key={p.id} type="button" aria-label={`Buka foto ${i + 1}`} onClick={() => setOpenId(p.id)}><PhotoImage photo={p} size="thumb" /></button>
+          ))}
+          <label className="add-photo">
+            <PlusIcon />Foto
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              aria-label="Tambah foto"
+              onChange={(e) => {
+                void pick([...(e.target.files ?? [])])
+                e.target.value = ''
+              }}
+            />
+          </label>
+        </div>
       </main>
+      <TagEditor tags={tags} onChange={(next) => change({ tags: next })} />
+      {opened && <PhotoDialog photo={opened} onClose={() => setOpenId(null)} onRemove={() => void remove(opened.id)} />}
     </div>
   )
 }

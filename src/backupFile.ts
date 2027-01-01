@@ -1,5 +1,5 @@
 /** Chrome Android hanya mau membagikan jenis file tertentu; .txt termasuk, jenis buatan sendiri tidak. */
-export function backupFile(bytes: Uint8Array<ArrayBuffer>, date: string) {
+export function backupFile(bytes: Blob, date: string) {
   return new File([bytes], `jurnal-cadangan-${date}.txt`, { type: 'text/plain' })
 }
 

@@ -14,7 +14,7 @@ const MESSAGES = {
 const message = (e: unknown) => (e instanceof BackupError ? MESSAGES[e.kind] : 'File gagal dibaca. Coba lagi.')
 
 export function Pulihkan() {
-  const [file, setFile] = useState<{ name: string; bytes: Uint8Array<ArrayBuffer> } | null>(null)
+  const [file, setFile] = useState<File | null>(null)
   const [password, setPassword] = useState('')
   const [shown, setShown] = useState(false)
   const [data, setData] = useState<BackupData | null>(null)
@@ -40,15 +40,14 @@ export function Pulihkan() {
     setFile(null)
     setPassword('')
     void run(async () => {
-      const bytes = new Uint8Array(await picked.arrayBuffer())
-      await checkFile(bytes)
-      setFile({ name: picked.name, bytes })
+      await checkFile(picked)
+      setFile(picked)
     })
   }
   const unlock = (e: FormEvent) => {
     e.preventDefault()
     void run(async () => {
-      setData(await readBackup(file!.bytes, password))
+      setData(await readBackup(file!, password))
       setPassword('')
     })
   }
@@ -64,7 +63,7 @@ export function Pulihkan() {
       {done ? (
         <section className="glass panel">
           <h2>Selesai dipulihkan</h2>
-          <p role="status">{done.added} catatan ditambahkan, {done.updated} diperbarui, {done.same} tidak berubah.</p>
+          <p role="status">{done.added} catatan ditambahkan, {done.updated} diperbarui, {done.same} tidak berubah.{done.photos > 0 && ` ${done.photos} foto ditambahkan.`}</p>
           <button type="button" className="primary" onClick={() => go('/', { replace: true })}>Ke Beranda</button>
         </section>
       ) : data ? (
@@ -73,6 +72,7 @@ export function Pulihkan() {
           <dl>
             <div><dt>Dibuat</dt><dd>{formatFullDate(journalDate(new Date(data.createdAt), 0))}, {formatTime(data.createdAt)}</dd></div>
             <div><dt>Catatan</dt><dd>{data.entries.length - trashed}</dd></div>
+            <div><dt>Foto</dt><dd>{data.photos.length}</dd></div>
             <div><dt>Di Sampah</dt><dd>{trashed}</dd></div>
           </dl>
           <p>Isinya digabung dengan jurnal di HP ini. Tidak ada catatan yang dihapus. Kalau ada catatan yang sama, versi terbaru yang dipakai.</p>

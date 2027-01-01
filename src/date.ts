@@ -71,3 +71,10 @@ export function monthGrid(month: string): (string | null)[] {
     ...Array.from({ length: total }, (_, i) => `${month}-${pad(i + 1)}`),
   ]
 }
+
+/** Geser tanggal YYYY-MM-DD sebanyak `n` hari. */
+export function addDays(date: string, n: number) {
+  const d = toLocal(date)
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}

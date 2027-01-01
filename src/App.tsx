@@ -3,6 +3,7 @@ import { isDate } from './date'
 import { purgeTrash } from './entries'
 import { Beranda } from './pages/Beranda'
 import { Cadangkan } from './pages/Cadangkan'
+import { Cari } from './pages/Cari'
 import { Editor } from './pages/Editor'
 import { Hari } from './pages/Hari'
 import { Kalender } from './pages/Kalender'
@@ -18,6 +19,7 @@ function Page({ path }: { path: string }) {
   if (name === 'tulis' && arg) return <Editor key={arg} id={arg} date={url.searchParams.get('tanggal')} />
   if (name === 'hari' && isDate(arg)) return <Hari key={arg} date={arg} />
   if (name === 'kalender') return <Kalender month={url.searchParams.get('bulan')} />
+  if (name === 'cari') return <Cari />
   if (name === 'pengaturan') return <Pengaturan />
   if (name === 'cadangkan') return <Cadangkan />
   if (name === 'pulihkan') return <Pulihkan />
@@ -72,7 +74,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <Page path={path} />
-      <ToastBar raised={path === '/' || path === '/pengaturan' || path.startsWith('/kalender')} />
+      <ToastBar raised={path === '/' || path === '/pengaturan' || path === '/cari' || path.startsWith('/kalender')} />
     </ErrorBoundary>
   )
 }

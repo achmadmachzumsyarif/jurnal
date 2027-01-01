@@ -18,6 +18,12 @@ export const ChevronRight = () => (
 export const CloseIcon = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" strokeWidth="2" {...line}><path d="M4 4 L14 14 M14 4 L4 14" /></svg>
 )
+export const SearchIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" strokeWidth="1.8" {...line}><circle cx="11" cy="11" r="6.5" /><path d="M16 16 L20.5 20.5" /></svg>
+)
+export const PlusIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 22 22" strokeWidth="2" {...line}><path d="M11 4 V18 M4 11 H18" /></svg>
+)
 export const HomeIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" strokeWidth="1.8" {...line}><path d="M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4Z" /></svg>
 )
