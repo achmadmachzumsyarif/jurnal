@@ -19,7 +19,7 @@ async function picture(page: Page, color: string, width = 3000, height = 2000) {
 
 const fits = async (page: Page) =>
   expect(
-    await page.evaluate(() => [...document.querySelectorAll('#root *')].filter((e) => !e.closest('.strip')).every((e) => e.getBoundingClientRect().right <= innerWidth + 1)),
+    await page.evaluate(() => [...document.querySelectorAll('#root *')].filter((e) => !e.closest('.strip, [inert]')).every((e) => e.getBoundingClientRect().right <= innerWidth + 1)),
   ).toBe(true)
 
 const photoButtons = (page: Page) => page.getByRole('button', { name: /^Buka foto/ })
@@ -176,6 +176,51 @@ test('geser di Hari berpindah tanggal, tidak melewati hari ini', async ({ page }
   await expect(page.getByRole('heading', { name: 'Minggu, 31 Januari 2027' })).toBeVisible()
   await swipe(80, 300)
   await expect(page.getByRole('heading', { name: 'Sabtu, 30 Januari 2027' })).toBeVisible()
+})
+
+test('halaman Hari mengikuti jari dan tetangganya ikut masuk', async ({ page }, info) => {
+  await seed(page, 6, true)
+  await page.goto('/#/hari/2027-01-29')
+  const title = page.getByRole('heading', { name: 'Jumat, 29 Januari 2027' })
+  await expect(title).toBeVisible()
+  const { width } = page.viewportSize()!
+  const shift = () => page.locator('.day-track').evaluate((e) => Math.round(new DOMMatrix(getComputedStyle(e).transform).e))
+  const cdp = await page.context().newCDPSession(page)
+  const send = (type: string, x?: number, y = 500) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] } as never)
+  await send('touchStart', 300)
+  for (const x of [280, 240, 200, 150]) await send('touchMove', x)
+  expect(await shift()).toBe(-150)
+  const next = page.locator('.day-page', { hasText: 'Sabtu, 30 Januari 2027' })
+  expect(Math.round((await next.boundingBox())!.x)).toBe(width - 150)
+  await expect.poll(() => next.locator('.day-photo img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(240)
+  await page.screenshot({ path: info.outputPath('geser.png') })
+  // Ditarik balik: tetap di tanggal yang sama.
+  for (const x of [200, 250, 290]) await send('touchMove', x)
+  await send('touchEnd')
+  await expect.poll(shift).toBe(0)
+  await expect(title).toBeVisible()
+
+  // Selama meluncur tidak pernah kosong: foto tetangga yang sudah terpasang dipakai terus.
+  await next.locator('.day-photo img').evaluate((i) => i.setAttribute('data-sama', '1'))
+  await send('touchStart', 300)
+  for (const x of [250, 200, 120]) await send('touchMove', x)
+  await send('touchEnd')
+  await expect(page.getByRole('heading', { name: 'Sabtu, 30 Januari 2027' })).toBeInViewport({ ratio: 1 })
+  await expect.poll(shift).toBe(0)
+  await expect(page.locator('.day-page:not([inert]) .day-photo img[data-sama]')).toBeVisible()
+  await expect(page.locator('.day-page:not([inert])')).toHaveCount(1)
+  // Dua geseran beruntun tidak ada yang hilang.
+  for (let i = 0; i < 2; i++) {
+    await send('touchStart', 80)
+    for (const x of [130, 200, 280]) await send('touchMove', x)
+    await send('touchEnd')
+  }
+  await expect(page.getByRole('heading', { name: 'Kamis, 28 Januari 2027' })).toBeInViewport({ ratio: 1 })
+  // Menggulir ke bawah tidak menggeser halaman.
+  await send('touchStart', 200, 600)
+  for (const y of [560, 500, 420]) await send('touchMove', 215, y)
+  expect(await shift()).toBe(0)
+  await send('touchEnd')
 })
 
 test('bulan dengan 31 foto tampil cepat', async ({ page }, info) => {

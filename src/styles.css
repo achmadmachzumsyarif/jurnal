@@ -135,14 +135,17 @@ button:disabled { opacity: 0.6; }
 .with-icon { display: flex; align-items: center; justify-content: center; gap: 10px; }
 
 /* Hari */
-.day-page { height: 100%; touch-action: pan-y; }
+.day-pager { height: 100%; overflow: hidden; touch-action: pan-y; }
+.day-track { position: relative; height: 100%; }
+.day-page { position: absolute; top: 0; width: 100%; height: 100%; }
 .day-top { position: absolute; left: 16px; right: 16px; top: 20px; display: flex; justify-content: space-between; }
 .cover-button { height: 44px; padding: 0 16px; border-radius: 22px; font-size: 14px; font-weight: 600; }
 .cover-button:disabled { opacity: 1; }
 .has-photo .round-button, .cover-button { border: 1px solid var(--edge); background: var(--glass-dark); backdrop-filter: blur(16px) saturate(140%); }
 .day-photo { position: absolute; inset: 0 0 auto; height: 470px; overflow: hidden; }
 .day-photo > button { display: block; width: 100%; height: 360px; }
-.day-photo > button img { width: 100%; height: 470px; object-fit: cover; display: block; }
+@keyframes muncul { from { opacity: 0; } }
+.day-photo > button img { animation: muncul 0.25s; width: 100%; height: 470px; object-fit: cover; display: block; }
 .day-photo .strip { position: absolute; left: 0; right: 0; top: 258px; padding: 4px 16px; }
 .day-photo .strip button { flex: none; width: 56px; height: 56px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); }
 .day-photo .strip [aria-pressed='true'] { box-shadow: 0 0 0 3px #fff; }

@@ -59,7 +59,7 @@ test('tahan dan seret mengubah urutan catatan di tanggal yang sama', async ({ pa
   await expect.poll(() => titles(page)).toEqual(['Catatan 1', 'Catatan 2', 'Catatan 3', 'Kemarin'])
   // Ketukan biasa tetap membuka halaman tanggalnya, dengan urutan yang sama.
   await page.getByText('Catatan 2', { exact: true }).tap()
-  await expect(page.locator('.entry h2')).toHaveText(['Catatan 1', 'Catatan 2', 'Catatan 3'])
+  await expect(page.locator('.day-page:not([inert]) .entry h2')).toHaveText(['Catatan 1', 'Catatan 2', 'Catatan 3'])
 })
 
 test('menggulir biasa tidak mengurutkan, dan seretan di tepi layar ikut menggulir', async ({ page }) => {

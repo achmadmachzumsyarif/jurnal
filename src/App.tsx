@@ -23,7 +23,7 @@ function Page({ path }: { path: string }) {
   const url = new URL(path, 'http://x')
   const [, name, arg] = url.pathname.split('/')
   if (name === 'tulis' && arg) return <Editor key={arg} id={arg} date={url.searchParams.get('tanggal')} story={url.searchParams.has('cerita')} />
-  if (name === 'hari' && isDate(arg)) return <Hari key={arg} date={arg} />
+  if (name === 'hari' && isDate(arg)) return <Hari date={arg} />
   if (name === 'kalender') return <Kalender month={url.searchParams.get('bulan')} />
   if (name === 'lembar') return <Lembar date={url.searchParams.get('tanggal')} part={url.searchParams.get('bagian')} />
   if (name === 'atur-lembar') return <AturLembar />
@@ -84,7 +84,7 @@ function Opened() {
   const pathname = path.split('?')[0]
   useEffect(() => {
     if (document.activeElement && document.activeElement !== document.body) return
-    const title = document.querySelector<HTMLElement>('h1')
+    const title = [...document.querySelectorAll<HTMLElement>('h1')].find((h) => !h.closest('[inert]'))
     title?.setAttribute('tabindex', '-1')
     title?.focus({ preventScroll: true })
   }, [pathname])

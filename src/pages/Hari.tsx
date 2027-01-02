@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { addDays, formatFullDate, formatTime } from '../date'
 import { db } from '../db'
 import { entriesOn, preview } from '../entries'
@@ -9,12 +9,27 @@ import { PhotoImage } from '../PhotoImage'
 import { photosOf, pickCover, setCover } from '../photos'
 import { back, go, writeNew } from '../router'
 import { removeEntry, showToast, useToast } from '../toast'
-import { useSwipe } from '../useSwipe'
+import { useSlide } from '../useSlide'
 import { MAX_JOY, sheetFilled } from '../sheets'
 import { useToday } from '../useToday'
 
+/** Tanggal ini beserta tanggal di kiri dan kanannya, supaya geserannya mulus. */
 export function Hari({ date }: { date: string }) {
   const today = useToday()
+  const pager = useRef<HTMLDivElement>(null)
+  const can = (step: number) => addDays(date, step) <= today
+  useSlide(pager, can, (step) => go(`/hari/${addDays(date, step)}`, { replace: true }))
+  return (
+    <div ref={pager} className="day-pager">
+      <div className="day-track">
+        {[-1, 0, 1].filter((step) => !step || can(step)).map((step) => <Day key={addDays(date, step)} date={addDays(date, step)} side={step} />)}
+      </div>
+    </div>
+  )
+}
+
+/** `side`: 0 untuk tanggal yang dibuka, -1 dan 1 untuk tetangganya. */
+function Day({ date, side }: { date: string; side: number }) {
   const day = useLiveQuery(async () => {
     const entries = await entriesOn(date)
     const photos = await photosOf(entries.map((e) => e.id))
@@ -30,14 +45,15 @@ export function Hari({ date }: { date: string }) {
   const shown = day?.photos.find((p) => p.id === picked) ?? day?.cover
   const isCover = shown?.id === day?.cover?.id
 
-  const page = useRef<HTMLDivElement>(null)
-  useSwipe(page, (step) => {
-    const next = addDays(date, step)
-    if (next <= today) go(`/hari/${next}`, { replace: true })
-  })
+  const sheet = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!side) return
+    sheet.current!.scrollTop = 0
+    setPicked(null)
+  }, [side])
 
   return (
-    <div ref={page} className={shown ? 'day-page has-photo' : 'day-page'}>
+    <div className={shown ? 'day-page has-photo' : 'day-page'} style={{ left: `${side * 100}%` }} inert={side !== 0} aria-hidden={side !== 0}>
       {shown && (
         <div className="day-photo">
           <button type="button" aria-label="Lihat foto utuh" onClick={() => setFull(true)}><PhotoImage key={shown.id} photo={shown} size="full" /></button>
@@ -65,7 +81,7 @@ export function Hari({ date }: { date: string }) {
           </button>
         )}
       </div>
-      <main className="day-sheet">
+      <main ref={sheet} className="day-sheet">
         <h1>{formatFullDate(date)}</h1>
         {sheetFilled(day?.sheet) && (
           <div className="day-sheet-link">

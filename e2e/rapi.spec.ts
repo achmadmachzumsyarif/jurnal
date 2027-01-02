@@ -61,13 +61,13 @@ test('kembali dari catatan menemukan posisi gulir yang sama', async ({ page }) =
 test('setiap halaman: satu judul, tombol bernama, area sentuh cukup, tidak melebar', async ({ page }) => {
   for (const path of PAGES) {
     await page.goto(`/#${path}`)
-    await expect(page.locator('h1'), path).toHaveCount(1)
+    await expect(page.locator('h1:not([inert] h1)'), path).toHaveCount(1)
     await page.waitForTimeout(150)
     const bad = await page.evaluate(() => {
       const out: string[] = []
       for (const e of document.querySelectorAll<HTMLElement>('#root button, #root input, #root textarea')) {
         const r = e.getBoundingClientRect()
-        if (!r.width || e.closest('label')) continue
+        if (!r.width || e.closest('label, [inert]')) continue
         const name = e.getAttribute('aria-label') || e.textContent || (e as HTMLInputElement).labels?.[0]?.textContent || ''
         if (!name.trim()) out.push(`tanpa nama: ${e.outerHTML.slice(0, 80)}`)
         if (r.width < 43.5 || r.height < 43.5) out.push(`kecil: ${name} ${r.width}x${r.height}`)
